@@ -91,7 +91,7 @@ class PlaylistService {
 
     if (indexToRemove == notInTheList) {
       throw StateError(
-        'The Track "${track.title}" is not in the playlist.rack ',
+        'The Track "${track.title}" is not in the playlist.',
       );
     }
 
