@@ -19,6 +19,16 @@ void main() {
     expect(player.currentTrack, track2);
   });
 
+  test('Moving to the previous song in the queue', () {
+    final player = PlayerService();
+    player.loadQueue([track1, track2, track3]);
+    player.next();
+    final previousTrack = player.previous();
+
+    expect(previousTrack, track1);
+    expect(player.currentTrack, track1);
+  });
+
   test('Using next with repeat one (the same song plays again)', () {
     final player = PlayerService();
     player.loadQueue([track1, track2, track3]);
@@ -30,16 +40,19 @@ void main() {
     expect(player.currentTrack, track1);
   });
 
-  test('Using next on the last song with repeat on (back to the first song)', () {
-    final player = PlayerService();
-    player.loadQueue([track1, track2, track3], startIndex: 2);
-    player.setRepeatMode(RepeatMode.all);
+  test(
+    'Using next on the last song with repeat on (back to the first song)',
+    () {
+      final player = PlayerService();
+      player.loadQueue([track1, track2, track3], startIndex: 2);
+      player.setRepeatMode(RepeatMode.all);
 
-    final nextTrack = player.next();
+      final nextTrack = player.next();
 
-    expect(nextTrack, track1);
-    expect(player.currentTrack, track1);
-  });
+      expect(nextTrack, track1);
+      expect(player.currentTrack, track1);
+    },
+  );
 
   test('Using next on the last song with repeat off (playback stops)', () {
     final player = PlayerService();
@@ -66,15 +79,22 @@ void main() {
     expect(player.queue.contains(track3), true);
   });
 
-  test('Turning shuffle off (original order restored, current song unchanged)', () {
-    final player = PlayerService();
-    player.loadQueue([track1, track2, track3], startIndex: 1); // playing track2
+  test(
+    'Turning shuffle off (original order restored, current song unchanged)',
+    () {
+      final player = PlayerService();
+      player.loadQueue([
+        track1,
+        track2,
+        track3,
+      ], startIndex: 1); // playing track2
 
-    player.toggleShuffle(); // turn shuffle ON
-    player.toggleShuffle(); // turn shuffle OFF
+      player.toggleShuffle(); // turn shuffle ON
+      player.toggleShuffle(); // turn shuffle OFF
 
-    expect(player.isShuffled, false);
-    expect(player.queue, [track1, track2, track3]);
-    expect(player.currentTrack, track2);
-  });
+      expect(player.isShuffled, false);
+      expect(player.queue, [track1, track2, track3]);
+      expect(player.currentTrack, track2);
+    },
+  );
 }
