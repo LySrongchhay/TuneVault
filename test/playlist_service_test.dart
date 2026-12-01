@@ -22,6 +22,137 @@ void main() {
     t5 = Track(id: 't5', title: 'Track 5');
   });
 
+  group('PlaylistService.createPlaylist', () {
+    test('creates a new playlist and stores it in playlists', () {
+      final created = service.createPlaylist(id: ' p1 ', name: ' Study Mix ');
+
+      expect(service.playlists.length, 1);
+      expect(created.id, 'p1');
+      expect(created.name, 'Study Mix');
+      expect(created.isEmpty, isTrue);
+    });
+
+    test('throws ArgumentError when id or name is empty', () {
+      expect(
+        () => service.createPlaylist(id: '   ', name: 'Study Mix'),
+        throwsArgumentError,
+      );
+      expect(
+        () => service.createPlaylist(id: 'p1', name: '   '),
+        throwsArgumentError,
+      );
+      expect(service.playlists, isEmpty);
+    });
+
+    test('throws StateError when id or name already exists', () {
+      service.createPlaylist(id: 'p1', name: 'Study Mix');
+
+      expect(
+        () => service.createPlaylist(id: 'p1', name: 'Other Mix'),
+        throwsStateError,
+      );
+      expect(
+        () => service.createPlaylist(id: 'p2', name: 'study mix'),
+        throwsStateError,
+      );
+      expect(service.playlists.length, 1);
+    });
+  });
+
+  group('PlaylistService.deletePlaylist', () {
+    test(
+      'deletes an existing playlist and clears entries without deleting tracks',
+      () {
+        final created = service.createPlaylist(id: 'p1', name: 'Study Mix');
+        service.addTrack(created, t1);
+
+        service.deletePlaylist(playlistId: 'p1');
+
+        expect(service.playlists, isEmpty);
+        expect(created.entries, isEmpty);
+        expect(t1.id, 't1');
+      },
+    );
+
+    test('throws ArgumentError when playlistId is empty', () {
+      expect(
+        () => service.deletePlaylist(playlistId: '   '),
+        throwsArgumentError,
+      );
+    });
+
+    test('throws StateError when deleting a playlist that does not exist', () {
+      expect(
+        () => service.deletePlaylist(playlistId: 'missing_id'),
+        throwsStateError,
+      );
+    });
+  });
+
+  group('PlaylistService.createPlaylist', () {
+    test('creates a new playlist and stores it in playlists', () {
+      final created = service.createPlaylist(id: ' p1 ', name: ' Study Mix ');
+
+      expect(service.playlists.length, 1);
+      expect(created.id, 'p1');
+      expect(created.name, 'Study Mix');
+      expect(created.isEmpty, isTrue);
+    });
+
+    test('throws ArgumentError when id or name is empty', () {
+      expect(
+        () => service.createPlaylist(id: '   ', name: 'Study Mix'),
+        throwsArgumentError,
+      );
+      expect(
+        () => service.createPlaylist(id: 'p1', name: '   '),
+        throwsArgumentError,
+      );
+      expect(service.playlists, isEmpty);
+    });
+
+    test('throws StateError when id or name already exists', () {
+      service.createPlaylist(id: 'p1', name: 'Study Mix');
+
+      expect(
+        () => service.createPlaylist(id: 'p1', name: 'Other Mix'),
+        throwsStateError,
+      );
+      expect(
+        () => service.createPlaylist(id: 'p2', name: 'study mix'),
+        throwsStateError,
+      );
+      expect(service.playlists.length, 1);
+    });
+  });
+
+  group('PlaylistService.deletePlaylist', () {
+    test('deletes an existing playlist and clears entries without deleting tracks', () {
+      final created = service.createPlaylist(id: 'p1', name: 'Study Mix');
+      service.addTrack(created, t1);
+
+      service.deletePlaylist(playlistId: 'p1');
+
+      expect(service.playlists, isEmpty);
+      expect(created.entries, isEmpty);
+      expect(t1.id, 't1');
+    });
+
+    test('throws ArgumentError when playlistId is empty', () {
+      expect(
+        () => service.deletePlaylist(playlistId: '   '),
+        throwsArgumentError,
+      );
+    });
+
+    test('throws StateError when deleting a playlist that does not exist', () {
+      expect(
+        () => service.deletePlaylist(playlistId: 'missing_id'),
+        throwsStateError,
+      );
+    });
+  });
+
   group('PlaylistService.addTrack', () {
     test('adds a new track at the end with position 1, 2, ...', () {
       service.addTrack(playlist, t1);
@@ -77,7 +208,13 @@ void main() {
 
       service.moveTrack(playlist, 5, 2);
 
-      expect(playlist.tracks.map((t) => t.id).toList(), ['t1', 't5', 't2', 't3', 't4']);
+      expect(playlist.tracks.map((t) => t.id).toList(), [
+        't1',
+        't5',
+        't2',
+        't3',
+        't4',
+      ]);
       for (int i = 0; i < playlist.entries.length; i++) {
         expect(playlist.entries[i].position, i + 1);
       }
