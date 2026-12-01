@@ -106,6 +106,31 @@ class PlayerService {
     }
 
  }
+ Track? previous() {
+  if (_queue.isEmpty) {
+    return null;
+  }
+
+  switch (_repeatMode) {
+    case RepeatMode.one:
+      return currentTrack;
+
+    case RepeatMode.all:
+      if (_currentIndex > 0) {
+        _currentIndex--;
+      } else {
+        _currentIndex = _queue.length - 1;
+      }
+      return currentTrack;
+
+    case RepeatMode.off:
+      if (_currentIndex > 0) {
+        _currentIndex--;
+        return currentTrack;
+      }
+      return null;
+  }
+}
 
 
 
