@@ -17,7 +17,6 @@ void main() {
     artistName: 'Ed Sheeran',
     albumTitle: 'Divide',
     localFilePath: 'C:/Music/shape_of_you.mp3',
-    isImported: true,
   );
 
   // --- searchTracks() tests ---
@@ -50,8 +49,6 @@ void main() {
 
     expect(results.isEmpty, true);
   });
-
-  
 
   test('Importing a valid MP3 file', () {
     final libraryService = LibraryService();

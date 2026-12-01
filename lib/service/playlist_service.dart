@@ -90,15 +90,15 @@ class PlaylistService {
     }
 
     if (indexToRemove == notInTheList) {
-      throw StateError(
-        'The Track "${track.title}" is not in the playlist.',
-      );
+      throw StateError('The Track "${track.title}" is not in the playlist.');
     }
 
     playlist.entries.removeAt(indexToRemove);
     _reindexPositions(playlist);
   }
 
+  /// Uses 1-based positions (`1..playlist.entries.length`); converts to 0-based
+  /// list indexes internally.
   void moveTrack(Playlist playlist, int fromPosition, int toPosition) {
     final int endPostion = playlist.entries.length;
     if (fromPosition < 1 || fromPosition > endPostion) {

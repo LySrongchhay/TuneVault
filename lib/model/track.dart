@@ -7,7 +7,6 @@ class Track {
   final String? albumTitle;
   final String? audioAsset;
   final String? localFilePath;
-  final bool isImported;
 
   Track({
     required this.id,
@@ -18,8 +17,11 @@ class Track {
     this.albumTitle,
     this.audioAsset,
     this.localFilePath,
-    this.isImported = false,
   });
+
+  bool get isImported {
+    return localFilePath != null;
+  }
 
   String? get sourcePath {
     if (isImported) {
