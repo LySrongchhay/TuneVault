@@ -7,6 +7,60 @@ void main() {
   final track2 = Track(id: '2', title: 'Song Two');
   final track3 = Track(id: '3', title: 'Song Three');
 
+  group('play and pause', () {
+    test('play and pause are safe without a loaded track', () {
+      final player = PlayerService();
+
+      expect(player.isPlaying, isFalse);
+      player.play();
+      expect(player.isPlaying, isFalse);
+      player.pause();
+      expect(player.isPlaying, isFalse);
+    });
+
+    test('pauses and resumes without changing the selected track', () {
+      final player = PlayerService();
+      player.loadQueue([track1, track2], startIndex: 1);
+
+      expect(player.isPlaying, isFalse);
+      player.play();
+      expect(player.isPlaying, isTrue);
+      player.pause();
+      expect(player.isPlaying, isFalse);
+      expect(player.currentTrack, track2);
+      player.play();
+      expect(player.isPlaying, isTrue);
+      expect(player.currentTrack, track2);
+    });
+
+    test('loading a new or empty queue resets playback state', () {
+      final player = PlayerService();
+      player.loadQueue([track1]);
+      player.play();
+
+      player.loadQueue([track2]);
+      expect(player.isPlaying, isFalse);
+      expect(player.currentTrack, track2);
+
+      player.play();
+      player.loadQueue([]);
+      expect(player.isPlaying, isFalse);
+      expect(player.currentTrack, isNull);
+    });
+
+    test('moving between tracks preserves playing or paused state', () {
+      final player = PlayerService();
+      player.loadQueue([track1, track2]);
+      player.play();
+
+      player.next();
+      expect(player.isPlaying, isTrue);
+      player.pause();
+      player.previous();
+      expect(player.isPlaying, isFalse);
+    });
+  });
+
   // --- next() tests ---
 
   test('Moving to the next song in the queue', () {
@@ -59,9 +113,12 @@ void main() {
     player.loadQueue([track1, track2, track3], startIndex: 2);
     player.setRepeatMode(RepeatMode.off);
 
+    player.play();
+
     final nextTrack = player.next();
 
     expect(nextTrack, null);
+    expect(player.isPlaying, isFalse);
   });
 
   // --- toggleShuffle() tests ---
