@@ -6,6 +6,7 @@ class Track {
   final String? artistName;
   final String? albumTitle;
   final String? audioAsset;
+  final String? coverAsset;
   final String? localFilePath;
 
   Track({
@@ -16,6 +17,7 @@ class Track {
     this.artistName,
     this.albumTitle,
     this.audioAsset,
+    this.coverAsset,
     this.localFilePath,
   });
 

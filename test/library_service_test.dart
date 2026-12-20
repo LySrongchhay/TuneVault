@@ -76,4 +76,15 @@ void main() {
 
     expect(isValid, false);
   });
+
+  test('loadDefaultTracks seeds catalog tracks with audio and cover assets', () {
+    final libraryService = LibraryService();
+    libraryService.loadDefaultTracks();
+
+    expect(libraryService.tracks.length, 50);
+    for (final track in libraryService.tracks) {
+      expect(track.audioAsset, isNotNull);
+      expect(track.coverAsset, isNotNull);
+    }
+  });
 }

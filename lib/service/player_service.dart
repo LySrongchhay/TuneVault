@@ -45,7 +45,7 @@ class PlayerService {
     } else if (startIndex < 0) {
       _currentIndex = 0;
     } else if (startIndex >= _queue.length) {
-      _currentIndex = queue.length - 1;
+      _currentIndex = _queue.length - 1;
     } else {
       _currentIndex = startIndex;
     }

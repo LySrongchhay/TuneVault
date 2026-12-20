@@ -40,6 +40,10 @@ class DiscoverService {
       }
     }
 
+    if (favoriteGenre == null) {
+      return mix;
+    }
+
     final playlistService = PlaylistService();
     final Set<String> addedIds = {};
     for (final track in library.tracks) {

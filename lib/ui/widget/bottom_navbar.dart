@@ -24,24 +24,13 @@ class BottomNavbar extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
 
         children: [
-          BottomNavItem(
-            icon: Icons.home_outlined,
-            onTap: () => onTap(NavTabs.library),
-            isSelected: currentTab == NavTabs.library,
-            label: "Library",
-          ),
-          BottomNavItem(
-            icon: Icons.music_note_outlined,
-            onTap: () => onTap(NavTabs.playlist),
-            isSelected: currentTab == NavTabs.playlist,
-            label: "Playlist",
-          ),
-          BottomNavItem(
-            icon: Icons.auto_awesome_outlined,
-            onTap: () => onTap(NavTabs.discover),
-            isSelected: currentTab == NavTabs.discover,
-            label: "Dsicover",
-          ),
+          for (final tab in NavTabs.values)
+            BottomNavItem(
+              icon: tab.icon,
+              onTap: () => onTap(tab),
+              isSelected: currentTab == tab,
+              label: tab.label,
+            ),
         ],
       ),
     );
