@@ -53,8 +53,6 @@ dependencies:
   flutter:
     sdk: flutter
   just_audio: ^0.10.6     # Plays MP3 audio files
-  path: ^1.9.0            # Helps join file paths safely
-  path_provider: ^2.1.6   # Finds the phone's temporary folder
 
 flutter:
   uses-material-design: true
@@ -68,7 +66,7 @@ Run in terminal:
 flutter pub get
 ```
 
-Make sure the MP3 files and `covers/` JPG files exist in `lib/asset/yt2mp3-batch-9ffc357d/`.
+All 50 audio and cover files have already been renamed to simple names (`t1.mp3`..`t50.mp3` and `covers/t1.jpg`..`covers/t50.jpg`) so they work cleanly on every platform without needing extra temp-file helper code.
 
 ---
 
@@ -130,77 +128,25 @@ class Track {
         artistName: 'Mann Doss',
         genre: 'Cambodian Indie',
         durationSec: 217,
-        audioAsset: '$base/Mann Doss - Someday in the rain (Audio).mp3',
-        coverAsset: '$base/covers/Mann Doss - Someday in the rain (Audio).jpg',
+        audioAsset: '$base/t1.mp3',
+        coverAsset: '$base/covers/t1.jpg',
       ),
-      // Copy this Track(...) block for t2 through t50!
-      // Make sure each filename matches the real file in lib/asset/.
+      // Already updated for t1 through t50!
+      // All filenames match t1.mp3..t50.mp3 and covers/t1.jpg..covers/t50.jpg.
     ]);
   }
 ```
 
 ---
 
-### 4. Asset File Loader (3 small files in `lib/service/`)
-**Why we need this:** Android's audio player sometimes fails to open bundled asset files that have spaces or Khmer letters in the filename. So on phones/desktops, we copy the MP3 into a temporary folder with a safe filename first. On web, we don't need temp files.
+### 4. Asset File Loader — **NOT NEEDED ANYMORE!**
+Because we renamed all bundled files to simple names (`t1.mp3`..`t50.mp3` and `covers/t1.jpg`..`covers/t50.jpg`) with no spaces, symbols, or Khmer letters, you **do not** need:
+- `asset_file_loader.dart`
+- `asset_file_loader_stub.dart`
+- `asset_file_loader_io.dart`
+- `path_provider`
 
-#### `lib/service/asset_file_loader.dart`
-This file picks the right version automatically (web vs phone/desktop):
-```dart
-export 'asset_file_loader_stub.dart'
-    if (dart.library.io) 'asset_file_loader_io.dart';
-```
-
-#### `lib/service/asset_file_loader_stub.dart` (for Web)
-```dart
-// Web doesn't use temp files, so this throws an error if called on Web.
-Future<String> extractAssetToTempFile(String assetPath) {
-  throw UnsupportedError(
-    'extractAssetToTempFile is not supported on this platform.',
-  );
-}
-```
-
-#### `lib/service/asset_file_loader_io.dart` (for Android / iOS / Desktop)
-```dart
-import 'dart:io';
-
-import 'package:flutter/services.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
-
-Future<String> extractAssetToTempFile(String assetPath) async {
-  // 1. Find (or create) a cache folder inside the device's temp directory.
-  final Directory tempRoot = await getTemporaryDirectory();
-  final Directory cacheDir = Directory(p.join(tempRoot.path, 'tune_vault_audio'));
-  if (!await cacheDir.exists()) {
-    await cacheDir.create(recursive: true);
-  }
-
-  // 2. Make a safe filename (replace spaces/symbols so Android can read it).
-  final String safeName = assetPath
-      .replaceAll('/', '_')
-      .replaceAll(' ', '_')
-      .replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
-  final File targetFile = File(p.join(cacheDir.path, safeName));
-
-  // 3. If we already copied this song before, reuse it right away.
-  if (await targetFile.exists() && await targetFile.length() > 0) {
-    return targetFile.path;
-  }
-
-  // 4. Read the MP3 bytes from app assets and save them to the temp file.
-  final ByteData data = await rootBundle.load(assetPath);
-  final Uint8List bytes = data.buffer.asUint8List(
-    data.offsetInBytes,
-    data.lengthInBytes,
-  );
-  await targetFile.writeAsBytes(bytes, flush: true);
-
-  return targetFile.path;
-}
-```
-> **Note:** On the `restructure` branch, `safeName` uses a short hash function (`_fnv1aHex`). Using `replaceAll` or a hash both work — the hash is just shorter and avoids duplicate names for Khmer titles.
+Just call `await _audioPlayer.setAsset(path);` directly in `PlaybackController`!
 
 ---
 
@@ -216,11 +162,9 @@ Because it `extends ChangeNotifier`, any screen listening to it updates automati
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:tune_vault/model/playlist.dart';
 import 'package:tune_vault/model/track.dart';
-import 'package:tune_vault/service/asset_file_loader.dart';
 import 'package:tune_vault/service/history_service.dart';
 import 'package:tune_vault/service/player_service.dart';
 
@@ -442,21 +386,9 @@ class PlaybackController extends ChangeNotifier {
 
       if (track.isImported) {
         await _audioPlayer.setFilePath(path);
-      } else if (kIsWeb) {
-        // On web, load bytes and convert to a data URI.
-        final ByteData data = await rootBundle.load(path);
-        if (_isDisposed || token != _loadToken) return;
-        final Uint8List bytes = data.buffer.asUint8List(
-          data.offsetInBytes,
-          data.lengthInBytes,
-        );
-        final Uri dataUri = Uri.dataFromBytes(bytes, mimeType: 'audio/mpeg');
-        await _audioPlayer.setUrl(dataUri.toString());
       } else {
-        // On mobile/desktop, extract asset to temp file first.
-        final String localPath = await extractAssetToTempFile(path);
-        if (_isDisposed || token != _loadToken) return;
-        await _audioPlayer.setFilePath(localPath);
+        // Works on Android, iOS, Desktop, and Web because filenames are simple (t1.mp3..t50.mp3).
+        await _audioPlayer.setAsset(path);
       }
 
       if (_isDisposed || token != _loadToken) return;
