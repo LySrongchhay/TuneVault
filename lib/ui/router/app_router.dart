@@ -20,7 +20,10 @@ GoRouter createAppRouter({
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
-          return HomeShell(navigationShell: navigationShell);
+          return HomeShell(
+            navigationShell: navigationShell,
+            // playbackController: playbackController,
+          );
         },
         branches: [
           // branch 0 - libray
@@ -28,7 +31,7 @@ GoRouter createAppRouter({
             routes: [
               GoRoute(
                 path: "/library",
-                builder: (context, state) => const Library(),
+                builder: (context, state) => const LibraryScreen(),
                 // LibraryScreen(
                 //   library: libraryService,
                 //   playback: playbackController,
@@ -44,8 +47,12 @@ GoRouter createAppRouter({
             routes: [
               GoRoute(
                 path: "/playlist",
-                builder: (context, state) => const Playlist(),
-
+                builder: (context, state) => PlaylistScreen(
+                  playlistService: playlistService,
+                  // playback: playbackController,
+                  revision: playlistsRevision,
+                  onPlaylistsChanged: onPlaylistsChanged,
+                ),
                 routes: [
                   GoRoute(
                     path: ":id",
@@ -61,9 +68,12 @@ GoRouter createAppRouter({
                         );
                       }
 
-                      return Scaffold(
-                        appBar: AppBar(title: Text(matches.first.name)),
-                        body: Center(child: Text("Playlist ID: $id")),
+                      return PlaylistDetailScreen(
+                        playlist: matches.first,
+                        playlistService: playlistService,
+                        // playback: playbackController,
+                        revision: playlistsRevision,
+                        onPlaylistsChanged: onPlaylistsChanged,
                       );
                     },
                   ),
@@ -77,7 +87,7 @@ GoRouter createAppRouter({
             routes: [
               GoRoute(
                 path: "/discover",
-                builder: (context, state) => const Discover(),
+                builder: (context, state) => const DiscoverScreen(),
               ),
             ],
           ),

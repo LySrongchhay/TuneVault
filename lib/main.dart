@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:tune_vault/service/discover_service.dart';
 import 'package:tune_vault/service/history_service.dart';
 import 'package:tune_vault/service/library_service.dart';
+import 'package:tune_vault/service/player_service.dart';
 import 'package:tune_vault/service/playlist_service.dart';
 import 'package:tune_vault/ui/router/app_router.dart';
 
@@ -22,6 +23,8 @@ class _TuneVaultAppState extends State<TuneVaultApp> {
   late final PlaylistService playlistService;
   late final HistoryService historyService;
   late final DiscoverService discoverService;
+  late final PlayerService playerService;
+  // late final PlaybackController playbackController;
   late final GoRouter _router;
   final ValueNotifier<int> playlistsRevision = ValueNotifier<int>(0);
 
@@ -29,17 +32,24 @@ class _TuneVaultAppState extends State<TuneVaultApp> {
   void initState() {
     super.initState();
     libraryService = LibraryService();
+    // libraryService.loadDefaultTracks();
     playlistService = PlaylistService();
     historyService = HistoryService();
     discoverService = DiscoverService(
       history: historyService,
       library: libraryService,
     );
+    playerService = PlayerService();
+    // playbackController = PlaybackController(
+    //   player: playerService,
+    //   history: historyService,
+    // );
 
     _router = createAppRouter(
       libraryService: libraryService,
       playlistService: playlistService,
       discoverService: discoverService,
+      // playbackController: playbackController,
       playlistsRevision: playlistsRevision,
       onPlaylistsChanged: _notifyPlaylistsChanged,
     );
@@ -52,6 +62,7 @@ class _TuneVaultAppState extends State<TuneVaultApp> {
   @override
   void dispose() {
     _router.dispose();
+    // playbackController.dispose();
     playlistsRevision.dispose();
     super.dispose();
   }
