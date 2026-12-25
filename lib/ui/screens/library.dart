@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 
 class Library extends StatelessWidget {
-  const new({super.key});
+  const Library({super.key});
 
   @override
   Widget build(BuildContext context) {

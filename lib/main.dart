@@ -1,10 +1,66 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:tune_vault/ui/screens/home_shell.dart';
-import 'package:tune_vault/ui/widget/bottom_navbar.dart';
+import 'package:go_router/go_router.dart';
+import 'package:tune_vault/service/discover_service.dart';
+import 'package:tune_vault/service/history_service.dart';
+import 'package:tune_vault/service/library_service.dart';
+import 'package:tune_vault/service/playlist_service.dart';
+import 'package:tune_vault/ui/router/app_router.dart';
 
 void main() {
-  runApp(MaterialApp(
-    home: HomeShell()
-  ));
+  runApp(const TuneVaultApp());
+}
+
+class TuneVaultApp extends StatefulWidget {
+  const TuneVaultApp({super.key});
+
+  @override
+  State<TuneVaultApp> createState() => _TuneVaultAppState();
+}
+
+class _TuneVaultAppState extends State<TuneVaultApp> {
+  late final LibraryService libraryService;
+  late final PlaylistService playlistService;
+  late final HistoryService historyService;
+  late final DiscoverService discoverService;
+  late final GoRouter _router;
+  final ValueNotifier<int> playlistsRevision = ValueNotifier<int>(0);
+
+  @override
+  void initState() {
+    super.initState();
+    libraryService = LibraryService();
+    playlistService = PlaylistService();
+    historyService = HistoryService();
+    discoverService = DiscoverService(
+      history: historyService,
+      library: libraryService,
+    );
+
+    _router = createAppRouter(
+      libraryService: libraryService,
+      playlistService: playlistService,
+      discoverService: discoverService,
+      playlistsRevision: playlistsRevision,
+      onPlaylistsChanged: _notifyPlaylistsChanged,
+    );
+  }
+
+  void _notifyPlaylistsChanged() {
+    playlistsRevision.value++;
+  }
+
+  @override
+  void dispose() {
+    _router.dispose();
+    playlistsRevision.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp.router(
+      debugShowCheckedModeBanner: false,
+      routerConfig: _router,
+    );
+  }
 }

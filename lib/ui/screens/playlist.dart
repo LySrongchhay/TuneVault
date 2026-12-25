@@ -3,7 +3,7 @@
 import 'package:flutter/material.dart';
 
 class Playlist extends StatelessWidget {
-  const new({super.key});
+  const Playlist({super.key});
 
   @override
   Widget build(BuildContext context) {

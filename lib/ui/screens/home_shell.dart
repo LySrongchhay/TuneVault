@@ -1,36 +1,52 @@
 import 'package:flutter/material.dart';
-import 'package:tune_vault/ui/screens/discover.dart';
-import 'package:tune_vault/ui/screens/library.dart';
-import 'package:tune_vault/ui/screens/playlist.dart';
+import 'package:go_router/go_router.dart';
+import 'package:tune_vault/ui/theme/app_color.dart';
 import 'package:tune_vault/ui/widget/bottom_navbar.dart';
 
-class HomeShell extends StatefulWidget {
-  const HomeShell({super.key});
+class HomeShell extends StatelessWidget {
+  HomeShell({super.key, required this.navigationShell});
+  final StatefulNavigationShell navigationShell;
 
-  @override
-  State<HomeShell> createState() => _HomeShellState();
-}
+  // NavTabs currentTab = NavTabs.library;
 
-class _HomeShellState extends State<HomeShell> {
-  NavTabs currentTab = NavTabs.library;
-
-  void onScreenChange(NavTabs tab) {
-    setState(() {
-      currentTab = tab;
-    });
-  }
+  // void onScreenChange(NavTabs tab) {
+  //   setState(() {
+  //     currentTab = tab;
+  //   });
+  // }
 
   @override
   Widget build(BuildContext context) {
+    //   return Scaffold(
+    //     body: switch (currentTab) {
+    //       NavTabs.library => Library(),
+    //       NavTabs.playlist => Playlist(),
+    //       NavTabs.discover => Discover(),
+    //     },
+    //     bottomNavigationBar: BottomNavbar(
+    //       currentTab: currentTab,
+    //       onTap: (t) => onScreenChange(t),
+    //     ),
+    //   );
+    final currentTab = NavTabs.values[navigationShell.currentIndex];
     return Scaffold(
-      body: switch (currentTab) {
-        NavTabs.library => Library(),
-        NavTabs.playlist => Playlist(),
-        NavTabs.discover => Discover(),
-      },
+      backgroundColor: AppColors.white,
+      appBar: AppBar(
+        title: const Text(
+          "TuneVault",
+          style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w600),
+        ),
+        backgroundColor: AppColors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+      ),
+      body: Column(children: [Expanded(child: navigationShell)]),
       bottomNavigationBar: BottomNavbar(
         currentTab: currentTab,
-        onTap: (t) => onScreenChange(t),
+        onTap: (tab) => navigationShell.goBranch(
+          tab.index,
+          initialLocation: tab.index == navigationShell.currentIndex,
+        ),
       ),
     );
   }

@@ -12,7 +12,11 @@ enum NavTabs {
 }
 
 class BottomNavbar extends StatelessWidget {
-  const BottomNavbar({super.key, required this.onTap, required this.currentTab});
+  const BottomNavbar({
+    super.key,
+    required this.onTap,
+    required this.currentTab,
+  });
   final NavTabs currentTab;
   final ValueChanged<NavTabs> onTap;
 
@@ -24,23 +28,12 @@ class BottomNavbar extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
 
         children: [
-          BottomNavItem(
-            icon: Icons.home_outlined,
-            onTap: () => onTap(NavTabs.library),
-            isSelected: currentTab == NavTabs.library,
-            label: "Library",
-          ),
-          BottomNavItem(
-            icon: Icons.music_note_outlined,
-            onTap: () => onTap(NavTabs.playlist),
-            isSelected: currentTab == NavTabs.playlist,
-            label: "Playlist",
-          ),
-          BottomNavItem(
-            icon: Icons.auto_awesome_outlined,
-            onTap: () => onTap(NavTabs.discover),
-            isSelected: currentTab == NavTabs.discover,
-            label: "Dsicover",
+          for(final navTab in NavTabs.values)
+            BottomNavItem(
+            icon: navTab.icon,
+            onTap: () => onTap(navTab),
+            isSelected: currentTab == navTab,
+            label: navTab.label,
           ),
         ],
       ),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class Discover extends StatelessWidget {
-  const new({super.key});
+  const Discover({super.key});
 
   @override
   Widget build(BuildContext context) {
