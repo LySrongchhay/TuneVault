@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:tune_vault/service/playback_controller.dart';
 import 'package:tune_vault/ui/theme/app_color.dart';
 import 'package:tune_vault/ui/widget/bottom_navbar.dart';
+import 'package:tune_vault/ui/widget/mini_player.dart';
 
 class HomeShell extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
-  // final PlaybackController playbackController;
+  final PlaybackController playbackController;
 
   const HomeShell({
     super.key,
     required this.navigationShell,
-    // required this.playbackController,
+    required this.playbackController,
   });
 
   @override
@@ -19,26 +21,35 @@ class HomeShell extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.white,
       appBar: AppBar(
-        title: const Text(
-          "TuneVault",
-          style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w600),
-        ),
         backgroundColor: AppColors.white,
-        surfaceTintColor: Colors.transparent,
         elevation: 0,
-      ),
-      body: Column(
-        children: [
-          Expanded(child: navigationShell),
-          // MiniMusicPlayer(playback: playbackController),
-        ],
-      ),
-      bottomNavigationBar: BottomNavbar(
-        currentTab: currentTab,
-        onTap: (tab) => navigationShell.goBranch(
-          tab.index,
-          initialLocation: tab.index == navigationShell.currentIndex,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        toolbarHeight: 60,
+        titleSpacing: 20,
+        title: const Text(
+          'TuneVault',
+          style: TextStyle(
+            fontSize: 28,
+            fontWeight: FontWeight.bold,
+            color: AppColors.ink,
+            letterSpacing: -0.8,
+          ),
         ),
+      ),
+      body: navigationShell,
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          MiniPlayer(playbackController: playbackController),
+          BottomNavbar(
+            currentTab: currentTab,
+            onTap: (tab) => navigationShell.goBranch(
+              tab.index,
+              initialLocation: tab.index == navigationShell.currentIndex,
+            ),
+          ),
+        ],
       ),
     );
   }

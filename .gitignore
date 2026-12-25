@@ -9,3 +9,5 @@ build/
 .idea/
 docs/
 *.drawio
+android/.kotlin/
+lib/asset/*.zip

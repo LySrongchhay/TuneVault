@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tune_vault/service/discover_service.dart';
 import 'package:tune_vault/service/library_service.dart';
+import 'package:tune_vault/service/playback_controller.dart';
 import 'package:tune_vault/service/playlist_service.dart';
 import 'package:tune_vault/ui/screens/discover.dart';
 import 'package:tune_vault/ui/screens/home_shell.dart';
@@ -12,6 +13,7 @@ GoRouter createAppRouter({
   required LibraryService libraryService,
   required PlaylistService playlistService,
   required DiscoverService discoverService,
+  required PlaybackController playbackController,
   required ValueNotifier<int> playlistsRevision,
   required VoidCallback onPlaylistsChanged,
 }) {
@@ -22,22 +24,19 @@ GoRouter createAppRouter({
         builder: (context, state, navigationShell) {
           return HomeShell(
             navigationShell: navigationShell,
-            // playbackController: playbackController,
+            playbackController: playbackController,
           );
         },
         branches: [
-          // branch 0 - libray
+          // branch 0 - library
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: "/library",
-                builder: (context, state) => const LibraryScreen(),
-                // LibraryScreen(
-                //   library: libraryService,
-                //   playback: playbackController,
-                //   playlistService: playlistService,
-                //   onPlaylistsChanged: onPlaylistsChanged,
-                // )
+                builder: (context, state) => LibraryScreen(
+                  libraryService: libraryService,
+                  playbackController: playbackController,
+                ),
               ),
             ],
           ),
@@ -49,7 +48,6 @@ GoRouter createAppRouter({
                 path: "/playlist",
                 builder: (context, state) => PlaylistScreen(
                   playlistService: playlistService,
-                  // playback: playbackController,
                   revision: playlistsRevision,
                   onPlaylistsChanged: onPlaylistsChanged,
                 ),
@@ -71,7 +69,6 @@ GoRouter createAppRouter({
                       return PlaylistDetailScreen(
                         playlist: matches.first,
                         playlistService: playlistService,
-                        // playback: playbackController,
                         revision: playlistsRevision,
                         onPlaylistsChanged: onPlaylistsChanged,
                       );
@@ -87,7 +84,10 @@ GoRouter createAppRouter({
             routes: [
               GoRoute(
                 path: "/discover",
-                builder: (context, state) => const DiscoverScreen(),
+                builder: (context, state) => DiscoverScreen(
+                  discoverService: discoverService,
+                  playback: playbackController,
+                ),
               ),
             ],
           ),

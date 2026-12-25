@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tune_vault/service/discover_service.dart';
+import 'package:tune_vault/service/playback_controller.dart';
+import 'package:tune_vault/ui/theme/app_color.dart';
 
 class DiscoverScreen extends StatelessWidget {
   final DiscoverService discoverService;
@@ -47,10 +49,23 @@ class DiscoverScreen extends StatelessWidget {
               ),
             ),
             for (int i = 0; i < mixTracks.length; i++)
-              SongTile(
-                track: mixTracks[i],
-                isActive: mixTracks[i].id == activeId,
-                onTap: () => playback.playPlaylist(discoverMix, startIndex: i),
+              ListTile(
+                leading: const Icon(Icons.music_note, color: AppColors.accent),
+                title: Text(
+                  mixTracks[i].title,
+                  style: TextStyle(
+                    color: mixTracks[i].id == activeId
+                        ? AppColors.accent
+                        : AppColors.ink,
+                    fontWeight: mixTracks[i].id == activeId
+                        ? FontWeight.w600
+                        : FontWeight.normal,
+                  ),
+                ),
+                subtitle: Text(
+                  '${mixTracks[i].artistName ?? 'Unknown Artist'} • ${mixTracks[i].genre}',
+                ),
+                onTap: () => playback.playQueue(mixTracks, startIndex: i),
               ),
             const Divider(height: 24, color: AppColors.line),
             const Padding(
@@ -61,9 +76,22 @@ class DiscoverScreen extends StatelessWidget {
               ),
             ),
             for (int i = 0; i < recentLogs.length; i++)
-              SongTile(
-                track: recentLogs[i].track,
-                isActive: recentLogs[i].track.id == activeId,
+              ListTile(
+                leading: const Icon(Icons.history, color: AppColors.accent),
+                title: Text(
+                  recentLogs[i].track.title,
+                  style: TextStyle(
+                    color: recentLogs[i].track.id == activeId
+                        ? AppColors.accent
+                        : AppColors.ink,
+                    fontWeight: recentLogs[i].track.id == activeId
+                        ? FontWeight.w600
+                        : FontWeight.normal,
+                  ),
+                ),
+                subtitle: Text(
+                  '${recentLogs[i].track.artistName ?? 'Unknown Artist'} • ${recentLogs[i].track.genre}',
+                ),
                 onTap: () => playback.playQueue(recentQueue, startIndex: i),
               ),
           ],

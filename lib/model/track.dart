@@ -5,6 +5,7 @@ class Track {
   final String genre;
   final String? artistName;
   final String? albumTitle;
+  final String? coverAsset;
   final String? audioAsset;
   final String? localFilePath;
 
@@ -17,6 +18,7 @@ class Track {
     this.albumTitle,
     this.audioAsset,
     this.localFilePath,
+    this.coverAsset,
   });
 
   bool get isImported {
