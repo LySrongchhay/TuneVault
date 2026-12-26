@@ -10,7 +10,13 @@ class PlaybackController extends ChangeNotifier {
   final PlayerService playerService;
   final AudioPlayer _audioPlayer = AudioPlayer();
 
-  PlaybackController({required this.playerService});
+  PlaybackController({required this.playerService}) {
+    _audioPlayer.processingStateStream.listen((state) {
+      if (state == ProcessingState.completed) {
+        nextTrack();
+      }
+    });
+  }
 
   Track? get currentTrack => playerService.currentTrack;
   bool get isPlaying => playerService.isPlaying;
@@ -60,7 +66,7 @@ class PlaybackController extends ChangeNotifier {
     if (next == null) {
       await _audioPlayer.pause();
       notifyListeners();
-      return ;
+      return;
     }
     ;
     await _loadAndPlayCurrent();

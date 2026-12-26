@@ -99,24 +99,21 @@ class PlaylistService {
 
   /// Uses 1-based positions (`1..playlist.entries.length`); converts to 0-based
   /// list indexes internally.
-  void moveTrack(Playlist playlist, int fromPosition, int toPosition) {
-    final int endPostion = playlist.entries.length;
-    if (fromPosition < 1 || fromPosition > endPostion) {
-      throw RangeError('Invalid fromPosition: $fromPosition');
+  void moveTrack(Playlist playlist, int fromIndex, int toIndex) {
+    final entries = playlist.entries;
+
+    if (fromIndex < 0 || fromIndex >= entries.length) {
+      throw RangeError("Invalid Index");
     }
-    if (toPosition < 1 || toPosition > endPostion) {
-      throw RangeError('Invalid toPosition: $toPosition');
+    if (toIndex < 0 || toIndex >= entries.length) {
+      throw RangeError('Invalid toIndex');
     }
 
-    if (toPosition == fromPosition) {
-      // move the song to the same location
-      return;
-    }
+    if (fromIndex == toIndex) return;
 
-    final int fromIndex = fromPosition - 1;
-    final int toIndex = toPosition - 1;
-    final PlaylistEntry entryToMove = playlist.entries.removeAt(fromIndex);
-    playlist.entries.insert(toIndex, entryToMove);
+    final entry = entries.removeAt(fromIndex);
+    entries.insert(toIndex, entry);
+
     _reindexPositions(playlist);
   }
 
