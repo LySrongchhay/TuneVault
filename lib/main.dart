@@ -7,6 +7,7 @@ import 'package:tune_vault/service/playback_controller.dart';
 import 'package:tune_vault/service/player_service.dart';
 import 'package:tune_vault/service/playlist_service.dart';
 import 'package:tune_vault/ui/router/app_router.dart';
+import 'package:tune_vault/ui/theme/app_theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -70,6 +71,7 @@ class _TuneVaultAppState extends State<TuneVaultApp> {
   Widget build(BuildContext context) {
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
       routerConfig: _router,
     );
   }

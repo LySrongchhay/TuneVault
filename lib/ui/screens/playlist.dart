@@ -1,56 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tune_vault/model/playlist.dart';
+import 'package:tune_vault/service/playback_controller.dart';
 import 'package:tune_vault/service/playlist_service.dart';
 import 'package:tune_vault/ui/theme/app_color.dart';
-// TODO (after Hab's PR merges):
-// import 'package:tune_vault/service/playback_controller.dart';
-// import 'package:tune_vault/ui/widget/music_tile.dart';
+import 'package:tune_vault/ui/widget/create_playlist_sheet.dart';
 
 class PlaylistScreen extends StatelessWidget {
   final PlaylistService playlistService;
-  // TODO (after Hab's PR merges): final PlaybackController playback;
+  final PlaybackController playback;
   final ValueNotifier<int> revision;
   final VoidCallback onPlaylistsChanged;
 
   const PlaylistScreen({
     super.key,
     required this.playlistService,
-    // TODO: required this.playback,
+    required this.playback,
     required this.revision,
     required this.onPlaylistsChanged,
   });
 
-  Future<void> _showCreatePlaylistDialog(BuildContext context) async {
-    final controller = TextEditingController();
-    final String? name = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('New Playlist'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            decoration: const InputDecoration(hintText: 'Playlist name'),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: AppColors.accent),
-              onPressed: () {
-                Navigator.of(dialogContext).pop(controller.text.trim());
-              },
-              child: const Text('Create'),
-            ),
-          ],
-        );
-      },
-    );
-    controller.dispose();
-
+  Future<void> _showCreatePlaylistSheet(BuildContext context) async {
+    final String? name = await CreatePlaylistSheet.show(context);
     if (name == null || name.isEmpty || !context.mounted) return;
 
     try {
@@ -60,103 +31,44 @@ class PlaylistScreen extends StatelessWidget {
       );
       onPlaylistsChanged();
     } on StateError catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      _showMessage(context, e.message);
     } on ArgumentError catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message.toString())),
-      );
+      _showMessage(context, e.message.toString());
     }
+  }
+
+  void _showMessage(BuildContext context, String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  void _deletePlaylist(Playlist playlist) {
+    playlistService.deletePlaylist(playlistId: playlist.id);
+    onPlaylistsChanged();
   }
 
   @override
   Widget build(BuildContext context) {
+    // Rebuilds whenever a playlist is created, deleted, or changed.
     return ListenableBuilder(
       listenable: revision,
       builder: (context, _) {
         final playlists = playlistService.playlists;
 
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: Row(
-                children: [
-                  const Text(
-                    'Your Playlists',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                  const Spacer(),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.accent,
-                    ),
-                    onPressed: () => _showCreatePlaylistDialog(context),
-                    icon: const Icon(Icons.add),
-                    label: const Text('New'),
-                  ),
-                ],
-              ),
+            _PlaylistHeader(
+              count: playlists.length,
+              onCreateTap: () => _showCreatePlaylistSheet(context),
             ),
-            const Divider(height: 1, color: AppColors.line),
             Expanded(
               child: playlists.isEmpty
-                  ? const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Text(
-                          'No playlists yet. Tap "New" to create your first playlist.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: AppColors.muted, fontSize: 15),
-                        ),
-                      ),
-                    )
-                  : ListView.separated(
-                      itemCount: playlists.length,
-                      separatorBuilder: (_, _) =>
-                          const Divider(height: 1, color: AppColors.line),
-                      itemBuilder: (context, index) {
-                        final playlist = playlists[index];
-                        final count = playlist.trackCount;
-                        final trackLabel =
-                            count == 1 ? '1 track' : '$count tracks';
-
-                        return ListTile(
-                          leading: const Icon(
-                            Icons.queue_music,
-                            color: AppColors.accent,
-                          ),
-                          title: Text(
-                            playlist.name,
-                            style: const TextStyle(
-                              color: AppColors.ink,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          subtitle: Text(
-                            trackLabel,
-                            style: const TextStyle(color: AppColors.muted),
-                          ),
-                          trailing: IconButton(
-                            icon: const Icon(
-                              Icons.delete_outline,
-                              color: AppColors.muted,
-                            ),
-                            onPressed: () {
-                              playlistService.deletePlaylist(
-                                playlistId: playlist.id,
-                              );
-                              onPlaylistsChanged();
-                            },
-                          ),
-                          onTap: () => context.push('/playlist/${playlist.id}'),
-                        );
-                      },
+                  ? const _EmptyPlaylists()
+                  : _PlaylistGrid(
+                      playlists: playlists,
+                      onDelete: _deletePlaylist,
                     ),
             ),
           ],
@@ -166,104 +78,216 @@ class PlaylistScreen extends StatelessWidget {
   }
 }
 
-class PlaylistDetailScreen extends StatelessWidget {
-  final Playlist playlist;
-  final PlaylistService playlistService;
-  // TODO (after Hab's PR merges): final PlaybackController playback;
-  final ValueNotifier<int> revision;
-  final VoidCallback onPlaylistsChanged;
+class _PlaylistHeader extends StatelessWidget {
+  final int count;
+  final VoidCallback onCreateTap;
 
-  const PlaylistDetailScreen({
-    super.key,
-    required this.playlist,
-    required this.playlistService,
-    // TODO: required this.playback,
-    required this.revision,
-    required this.onPlaylistsChanged,
+  const _PlaylistHeader({
+    required this.count,
+    required this.onCreateTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.white,
-      appBar: AppBar(
-        title: Text(
-          playlist.name,
-          style: const TextStyle(
-            color: AppColors.ink,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        backgroundColor: AppColors.white,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-      ),
-      body: ListenableBuilder(
-        // TODO (after Hab's PR merges): Listenable.merge([revision, playback]),
-        listenable: revision,
-        builder: (context, _) {
-          final tracks = playlist.tracks;
+    final theme = Theme.of(context);
+    final countLabel = count == 1 ? '1 playlist' : '$count playlists';
 
-          if (tracks.isEmpty) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'This playlist is empty. Add songs from your Library.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.muted, fontSize: 15),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+      child: Row(
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Playlists', style: theme.textTheme.headlineMedium),
+              const SizedBox(height: 2),
+              Text(countLabel, style: theme.textTheme.bodySmall),
+            ],
+          ),
+          const Spacer(),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              textStyle: theme.textTheme.labelMedium,
+            ),
+            onPressed: onCreateTap,
+            icon: const Icon(Icons.add, size: 18),
+            label: const Text('New playlist'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyPlaylists extends StatelessWidget {
+  const _EmptyPlaylists();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Align(
+      alignment: Alignment.topCenter,
+      child: Container(
+        width: double.infinity,
+        margin: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+        decoration: BoxDecoration(
+          color: AppColors.blush,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.playlist_play,
+              size: 32,
+              color: theme.colorScheme.tertiary,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'No playlists yet',
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Create a playlist to group your tracks.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PlaylistGrid extends StatelessWidget {
+  final List<Playlist> playlists;
+  final ValueChanged<Playlist> onDelete;
+
+  const _PlaylistGrid({
+    required this.playlists,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.builder(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: 16,
+        mainAxisSpacing: 20,
+        // Tall enough for a square cover plus title and song count below.
+        childAspectRatio: 0.72,
+      ),
+      itemCount: playlists.length,
+      itemBuilder: (context, index) {
+        final playlist = playlists[index];
+        return _PlaylistCard(
+          playlist: playlist,
+          onDelete: () => onDelete(playlist),
+        );
+      },
+    );
+  }
+}
+
+class _PlaylistCard extends StatelessWidget {
+  final Playlist playlist;
+  final VoidCallback onDelete;
+
+  const _PlaylistCard({
+    required this.playlist,
+    required this.onDelete,
+  });
+
+  String? _coverPathFor(Playlist playlist) {
+    if (playlist.coverAsset != null) return playlist.coverAsset;
+    if (playlist.tracks.isNotEmpty) return playlist.tracks.first.coverAsset;
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final coverPath = _coverPathFor(playlist);
+    final songLabel =
+        playlist.trackCount == 1 ? '1 song' : '${playlist.trackCount} songs';
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () => context.push('/playlist/${playlist.id}'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AspectRatio(
+            aspectRatio: 1,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: coverPath != null
+                  ? Image.asset(
+                      coverPath,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const _FallbackCover(),
+                    )
+                  : const _FallbackCover(),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      playlist.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(songLabel, style: theme.textTheme.bodySmall),
+                  ],
                 ),
               ),
-            );
-          }
-
-          return ListView.separated(
-            itemCount: tracks.length,
-            separatorBuilder: (_, _) =>
-                const Divider(height: 1, color: AppColors.line),
-            itemBuilder: (context, index) {
-              final track = tracks[index];
-
-              // TODO (after Hab's PR merges), replace ListTile with:
-              // return SongTile(
-              //   track: track,
-              //   isActive: track.id == playback.currentTrack?.id,
-              //   onTap: () => playback.playPlaylist(playlist, startIndex: index),
-              //   trailing: IconButton(
-              //     icon: const Icon(Icons.remove_circle_outline, color: AppColors.muted),
-              //     onPressed: () {
-              //       playlistService.removeTrack(playlist, track);
-              //       onPlaylistsChanged();
-              //     },
-              //   ),
-              // );
-              return ListTile(
-                leading: const Icon(Icons.music_note, color: AppColors.accent),
-                title: Text(
-                  track.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+              PopupMenuButton<String>(
+                icon: Icon(
+                  Icons.more_horiz,
+                  color: theme.colorScheme.onSurfaceVariant,
+                  size: 20,
                 ),
-                subtitle: Text(
-                  track.artistName ?? 'Unknown Artist',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: AppColors.muted),
-                ),
-                trailing: IconButton(
-                  icon: const Icon(
-                    Icons.remove_circle_outline,
-                    color: AppColors.muted,
+                padding: EdgeInsets.zero,
+                onSelected: (value) {
+                  if (value == 'delete') onDelete();
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Text('Delete playlist'),
                   ),
-                  onPressed: () {
-                    playlistService.removeTrack(playlist, track);
-                    onPlaylistsChanged();
-                  },
-                ),
-              );
-            },
-          );
-        },
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FallbackCover extends StatelessWidget {
+  const _FallbackCover();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: AppColors.rose,
+      child: const Center(
+        child: Icon(Icons.queue_music, size: 40, color: AppColors.accent),
       ),
     );
   }

@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:tune_vault/ui/theme/app_color.dart';
 
 enum NavTabs {
-  library(label: 'Library', icon: Icons.home_outlined),
-  playlist(label: 'Playlist', icon: Icons.music_note_outlined),
-  discover(label: 'Discover', icon: Icons.auto_awesome_outlined);
+  library(label: 'Library', icon: Icons.format_list_bulleted),
+  playlist(label: 'Playlist', icon: Icons.playlist_play),
+  discover(label: 'Discover', icon: Icons.explore_outlined);
 
   const NavTabs({required this.label, required this.icon});
   final String label;
@@ -67,8 +67,15 @@ class BottomNavItem extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? AppColors.rose.withValues(alpha: 0.6)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(16),
+              ),
               child: Icon(icon, color: itemColor),
             ),
             const SizedBox(height: 4),

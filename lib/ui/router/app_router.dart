@@ -8,6 +8,7 @@ import 'package:tune_vault/ui/screens/discover.dart';
 import 'package:tune_vault/ui/screens/home_shell.dart';
 import 'package:tune_vault/ui/screens/library.dart';
 import 'package:tune_vault/ui/screens/playlist.dart';
+import 'package:tune_vault/ui/screens/playlist_detail.dart';
 
 GoRouter createAppRouter({
   required LibraryService libraryService,
@@ -22,9 +23,11 @@ GoRouter createAppRouter({
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
+          final bool showAppBar = !state.uri.path.startsWith('/playlist/');
           return HomeShell(
             navigationShell: navigationShell,
             playbackController: playbackController,
+            showAppBar: showAppBar,
           );
         },
         branches: [
@@ -48,6 +51,7 @@ GoRouter createAppRouter({
                 path: "/playlist",
                 builder: (context, state) => PlaylistScreen(
                   playlistService: playlistService,
+                  playback: playbackController,
                   revision: playlistsRevision,
                   onPlaylistsChanged: onPlaylistsChanged,
                 ),
@@ -68,7 +72,9 @@ GoRouter createAppRouter({
 
                       return PlaylistDetailScreen(
                         playlist: matches.first,
+                        libraryService: libraryService,
                         playlistService: playlistService,
+                        playback: playbackController,
                         revision: playlistsRevision,
                         onPlaylistsChanged: onPlaylistsChanged,
                       );
