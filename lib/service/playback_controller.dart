@@ -71,7 +71,7 @@ class PlaybackController extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    ;
+    
     await _loadAndPlayCurrent();
   }
 

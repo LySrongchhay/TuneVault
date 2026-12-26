@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:tune_vault/service/discover_service.dart';
 import 'package:tune_vault/service/history_service.dart';
 import 'package:tune_vault/service/library_service.dart';
 import 'package:tune_vault/service/playback_controller.dart';
 import 'package:tune_vault/service/player_service.dart';
 import 'package:tune_vault/service/playlist_service.dart';
-import 'package:tune_vault/ui/router/app_router.dart';
+import 'package:tune_vault/ui/screens/home_shell.dart';
 import 'package:tune_vault/ui/theme/app_theme.dart';
 
 void main() {
@@ -28,7 +27,6 @@ class _TuneVaultAppState extends State<TuneVaultApp> {
   late final DiscoverService discoverService;
   late final PlayerService playerService;
   late final PlaybackController playbackController;
-  late final GoRouter _router;
   final ValueNotifier<int> playlistsRevision = ValueNotifier<int>(0);
 
   @override
@@ -37,6 +35,7 @@ class _TuneVaultAppState extends State<TuneVaultApp> {
     libraryService = LibraryService();
     libraryService.loadDefaultTracks();
     playlistService = PlaylistService();
+    playlistService.loadDefaultPlaylists(libraryService.tracks);
     historyService = HistoryService();
     discoverService = DiscoverService(
       history: historyService,
@@ -47,15 +46,6 @@ class _TuneVaultAppState extends State<TuneVaultApp> {
       playerService: playerService,
       historyService: historyService,
     );
-
-    _router = createAppRouter(
-      libraryService: libraryService,
-      playlistService: playlistService,
-      discoverService: discoverService,
-      playbackController: playbackController,
-      playlistsRevision: playlistsRevision,
-      onPlaylistsChanged: _notifyPlaylistsChanged,
-    );
   }
 
   void _notifyPlaylistsChanged() {
@@ -64,7 +54,6 @@ class _TuneVaultAppState extends State<TuneVaultApp> {
 
   @override
   void dispose() {
-    _router.dispose();
     playbackController.dispose();
     playlistsRevision.dispose();
     super.dispose();
@@ -72,10 +61,18 @@ class _TuneVaultAppState extends State<TuneVaultApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
+    return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      routerConfig: _router,
+      scrollBehavior: const MaterialScrollBehavior().copyWith(overscroll: false),
+      home: HomeShell(
+        libraryService: libraryService,
+        playlistService: playlistService,
+        discoverService: discoverService,
+        playbackController: playbackController,
+        playlistsRevision: playlistsRevision,
+        onPlaylistsChanged: _notifyPlaylistsChanged,
+      ),
     );
   }
 }

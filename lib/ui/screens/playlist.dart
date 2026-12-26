@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:tune_vault/model/playlist.dart';
+import 'package:tune_vault/service/library_service.dart';
 import 'package:tune_vault/service/playback_controller.dart';
 import 'package:tune_vault/service/playlist_service.dart';
+import 'package:tune_vault/ui/screens/playlist_detail.dart';
 import 'package:tune_vault/ui/theme/app_color.dart';
 import 'package:tune_vault/ui/widget/create_playlist_sheet.dart';
 
 class PlaylistScreen extends StatelessWidget {
+  final LibraryService libraryService;
   final PlaylistService playlistService;
   final PlaybackController playback;
   final ValueNotifier<int> revision;
@@ -14,6 +16,7 @@ class PlaylistScreen extends StatelessWidget {
 
   const PlaylistScreen({
     super.key,
+    required this.libraryService,
     required this.playlistService,
     required this.playback,
     required this.revision,
@@ -40,6 +43,21 @@ class PlaylistScreen extends StatelessWidget {
   void _showMessage(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
+    );
+  }
+
+  void _openPlaylist(BuildContext context, Playlist playlist) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PlaylistDetailScreen(
+          playlist: playlist,
+          libraryService: libraryService,
+          playlistService: playlistService,
+          playback: playback,
+          revision: revision,
+          onPlaylistsChanged: onPlaylistsChanged,
+        ),
+      ),
     );
   }
 
@@ -70,6 +88,7 @@ class PlaylistScreen extends StatelessWidget {
                     ? const _EmptyPlaylists()
                     : _PlaylistGrid(
                         playlists: playlists,
+                        onOpen: (playlist) => _openPlaylist(context, playlist),
                         onDelete: _deletePlaylist,
                       ),
               ),
@@ -168,10 +187,12 @@ class _EmptyPlaylists extends StatelessWidget {
 
 class _PlaylistGrid extends StatelessWidget {
   final List<Playlist> playlists;
+  final ValueChanged<Playlist> onOpen;
   final ValueChanged<Playlist> onDelete;
 
   const _PlaylistGrid({
     required this.playlists,
+    required this.onOpen,
     required this.onDelete,
   });
 
@@ -191,6 +212,7 @@ class _PlaylistGrid extends StatelessWidget {
         final playlist = playlists[index];
         return _PlaylistCard(
           playlist: playlist,
+          onTap: () => onOpen(playlist),
           onDelete: () => onDelete(playlist),
         );
       },
@@ -200,10 +222,12 @@ class _PlaylistGrid extends StatelessWidget {
 
 class _PlaylistCard extends StatelessWidget {
   final Playlist playlist;
+  final VoidCallback onTap;
   final VoidCallback onDelete;
 
   const _PlaylistCard({
     required this.playlist,
+    required this.onTap,
     required this.onDelete,
   });
 
@@ -222,7 +246,7 @@ class _PlaylistCard extends StatelessWidget {
 
     return InkWell(
       borderRadius: BorderRadius.circular(14),
-      onTap: () => context.push('/playlist/${playlist.id}'),
+      onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
