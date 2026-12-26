@@ -163,6 +163,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                         value: currentSeconds.clamp(0.0, totalSeconds).toDouble(),
                         onChanged: totalSeconds > 0 ? handleSeek : null,
                         activeColor: AppColors.pink,
+                        inactiveColor: AppColors.blush,
                       ),
                   
                       Padding(
