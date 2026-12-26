@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:tune_vault/ui/theme/app_color.dart';
 
 enum NavTabs {
-  library(label: 'Library', icon: Icons.format_list_bulleted),
-  playlist(label: 'Playlist', icon: Icons.playlist_play),
-  discover(label: 'Discover', icon: Icons.explore_outlined);
+  library(label: 'Library', icon: Icons.home_outlined),
+  playlist(label: 'Playlist', icon: Icons.music_note_outlined),
+  discover(label: 'Discover', icon: Icons.auto_awesome_outlined);
 
   const NavTabs({required this.label, required this.icon});
   final String label;
