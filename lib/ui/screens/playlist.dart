@@ -131,20 +131,15 @@ class _EmptyPlaylists extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Align(
-      alignment: Alignment.topCenter,
+      alignment: Alignment.center,
       child: Container(
-        width: double.infinity,
         margin: const EdgeInsets.fromLTRB(20, 8, 20, 20),
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-        decoration: BoxDecoration(
-          color: AppColors.blush,
-          borderRadius: BorderRadius.circular(20),
-        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.playlist_play,
+              Icons.music_note_outlined,
               size: 32,
               color: theme.colorScheme.tertiary,
             ),
