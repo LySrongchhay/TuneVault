@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:tune_vault/model/playlist.dart';
 import 'package:tune_vault/model/track.dart';
 import 'package:tune_vault/service/library_service.dart';
@@ -72,48 +71,56 @@ class PlaylistDetailScreen extends StatelessWidget {
           final tracks = playlist.tracks;
           final activeId = playback.currentTrack?.id;
 
-          return CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: _PlaylistDetailHeader(
-                  playlist: playlist,
-                  tracks: tracks,
-                  onBackTap: () => context.pop(),
-                  onAddTap: () => _openAddSongsSheet(context),
-                  onPlayAllTap: () => playback.playQueue(tracks, startIndex: 0),
-                  onShuffleTap: () => _playShuffled(tracks),
-                ),
+          return Column(
+            children: [
+              // Keep the entire header pinned; only the track list scrolls below.
+              _PlaylistDetailHeader(
+                playlist: playlist,
+                tracks: tracks,
+                onBackTap: () => Navigator.of(context).pop(),
+                onAddTap: () => _openAddSongsSheet(context),
+                onPlayAllTap: () => playback.playQueue(tracks, startIndex: 0),
+                onShuffleTap: () => _playShuffled(tracks),
               ),
-              if (tracks.isEmpty)
-                const SliverToBoxAdapter(
-                  child: _EmptyPlaylistMessage(),
-                )
-              else
-                SliverPadding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  sliver: SliverReorderableList(
-                    itemCount: tracks.length,
-                    onReorderItem: _moveTrack,
-                    itemBuilder: (context, index) {
-                      final track = tracks[index];
-                      return Dismissible(
-                        key: Key(track.id),
-                        
-                        onDismissed: (direction) => _removeTrack(track),
-                        child: ReorderableDelayedDragStartListener(
-                          index: index,
-                          child: _PlaylistTrackRow(
-                            track: track,
-                            isActive: track.id == activeId,
-                            onTap: () =>
-                                playback.playQueue(tracks, startIndex: index),
-                            onRemove: () => _removeTrack(track),
+              Expanded(
+                child: tracks.isEmpty
+                    ? const _EmptyPlaylistMessage()
+                    : CustomScrollView(
+                        slivers: [
+                          SliverPadding(
+                            // Keep the last song clear of the phone's bottom bar/indicator.
+                            padding: EdgeInsets.only(
+                              bottom: 16 + MediaQuery.paddingOf(context).bottom,
+                            ),
+                            sliver: SliverReorderableList(
+                              itemCount: tracks.length,
+                              onReorderItem: _moveTrack,
+                              itemBuilder: (context, index) {
+                                final track = tracks[index];
+                                return Dismissible(
+                                  key: Key(track.id),
+
+                                  onDismissed: (direction) =>
+                                      _removeTrack(track),
+                                  child: ReorderableDelayedDragStartListener(
+                                    index: index,
+                                    child: _PlaylistTrackRow(
+                                      track: track,
+                                      isActive: track.id == activeId,
+                                      onTap: () => playback.playQueue(
+                                        tracks,
+                                        startIndex: index,
+                                      ),
+                                      onRemove: () => _removeTrack(track),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
+                        ],
+                      ),
+              ),
             ],
           );
         },
@@ -172,7 +179,7 @@ class _PlaylistDetailHeader extends StatelessWidget {
       ),
       child: SafeArea(
         // Only pad the top so the gradient bleeds behind the status bar;
-        // HomeShell handles bottom safe-area spacing.
+        // bottom padding is applied to the track list below.
         bottom: false,
         child: Column(
           children: [

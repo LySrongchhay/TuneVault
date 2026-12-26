@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide RepeatMode;
+import 'package:flutter/services.dart';
 import 'package:tune_vault/service/playback_controller.dart';
 import 'package:tune_vault/service/player_service.dart';
 import 'package:tune_vault/ui/theme/app_color.dart';
@@ -72,12 +73,22 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     final currentSeconds = position.inSeconds.toDouble();
 
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [AppColors.blush, AppColors.white],
-          stops: [0.0, 0.6],
+          colors: [
+            Color.alphaBlend(
+              AppColors.rose.withValues(alpha: 0.8),
+              AppColors.white,
+            ),
+            Color.alphaBlend(
+              AppColors.blush.withValues(alpha: 0.75),
+              AppColors.white,
+            ),
+            AppColors.white,
+          ],
+          stops: const [0.0, 0.55, 0.88],
         ),
       ),
       child: Scaffold(
@@ -85,6 +96,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
+          systemOverlayStyle: SystemUiOverlayStyle.dark,
           title: const Text('Now Playing'),
           centerTitle: true,
         ),
@@ -163,7 +175,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                         value: currentSeconds.clamp(0.0, totalSeconds).toDouble(),
                         onChanged: totalSeconds > 0 ? handleSeek : null,
                         activeColor: AppColors.pink,
-                        inactiveColor: AppColors.blush,
+                        inactiveColor: AppColors.rose.withValues(alpha: 0.65),
                       ),
                   
                       Padding(
@@ -200,20 +212,32 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                             icon: const Icon(Icons.skip_previous),
                           ),
           
-                          IconButton.filled(
-                            tooltip: widget.playbackController.isPlaying
-                                ? 'Pause'
-                                : 'Play',
-                            onPressed: widget.playbackController.togglePause,
-                            iconSize: 36,
-                            style: IconButton.styleFrom(
-                              backgroundColor: AppColors.pink,
-                              foregroundColor: AppColors.ink,
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.rose.withValues(alpha: 0.65),
+                                  spreadRadius: 6,
+                                  blurRadius: 12,
+                                ),
+                              ],
                             ),
-                            icon: Icon(
-                              widget.playbackController.isPlaying
-                                  ? Icons.pause_rounded
-                                  : Icons.play_arrow_rounded,
+                            child: IconButton.filled(
+                              tooltip: widget.playbackController.isPlaying
+                                  ? 'Pause'
+                                  : 'Play',
+                              onPressed: widget.playbackController.togglePause,
+                              iconSize: 36,
+                              style: IconButton.styleFrom(
+                                backgroundColor: AppColors.pink,
+                                foregroundColor: AppColors.ink,
+                              ),
+                              icon: Icon(
+                                widget.playbackController.isPlaying
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded,
+                              ),
                             ),
                           ),
           

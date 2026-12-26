@@ -46,10 +46,29 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final List<Track> tracks = widget.libraryService.searchTracks(query);
 
     // Rebuilds automatically when the active song changes.
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color.alphaBlend(
+              AppColors.rose.withValues(alpha: 0.8),
+              AppColors.white,
+            ),
+            Color.alphaBlend(
+              AppColors.blush.withValues(alpha: 0.7),
+              AppColors.white,
+            ),
+            AppColors.white,
+          ],
+          stops: const [0.0, 0.16, 0.34],
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 15,
@@ -69,7 +88,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
               ],
             ),
 
-            TextField(
+          TextField(
+            cursorColor: AppColors.accent,
             onChanged: (value) {
               setState(() {
                 query = value;
@@ -77,12 +97,21 @@ class _LibraryScreenState extends State<LibraryScreen> {
             },
             decoration: InputDecoration(
               hintText: "Search song or Artist",
-              prefixIcon: Icon(Icons.search),
+              hintStyle: const TextStyle(color: AppColors.muted),
+              prefixIcon: const Icon(Icons.search, color: AppColors.muted),
               filled: true,
-              fillColor: AppColors.line,
+              fillColor: AppColors.white.withValues(alpha: 0.9),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(15),
-                borderSide: BorderSide.none,
+                borderSide: const BorderSide(color: AppColors.rose),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(15),
+                borderSide: const BorderSide(color: AppColors.rose),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(15),
+                borderSide: const BorderSide(color: AppColors.pink, width: 1.5),
               ),
             ),
           ),
@@ -146,7 +175,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
                       return Material(
                         // Background color of the song
-                        color: isActive ? AppColors.blush : AppColors.white,
+                        color: isActive ? AppColors.blush : Colors.transparent,
 
                         // Rounded corners
                         borderRadius: BorderRadius.circular(14),
@@ -259,6 +288,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ],
       ),
       ),
+    ),
     );
   }
 }
