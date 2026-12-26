@@ -6,6 +6,8 @@ import 'package:tune_vault/service/playback_controller.dart';
 import 'package:tune_vault/service/playlist_service.dart';
 import 'package:tune_vault/ui/theme/app_color.dart';
 import 'package:tune_vault/ui/widget/add_songs_sheet.dart';
+import 'package:tune_vault/ui/widget/bottom_navbar.dart';
+import 'package:tune_vault/ui/widget/mini_player.dart';
 
 class PlaylistDetailScreen extends StatelessWidget {
   final Playlist playlist;
@@ -37,13 +39,9 @@ class PlaylistDetailScreen extends StatelessWidget {
   }
 
   void _moveTrack(int fromIndex, int toIndex) {
-    playlistService.moveTrack(
-      playlist,
-      fromIndex ,
-      toIndex,
-    );
+    playlistService.moveTrack(playlist, fromIndex, toIndex);
 
-  onPlaylistsChanged();
+    onPlaylistsChanged();
   }
 
   Future<void> _openAddSongsSheet(BuildContext context) async {
@@ -95,6 +93,12 @@ class PlaylistDetailScreen extends StatelessWidget {
                             sliver: SliverReorderableList(
                               itemCount: tracks.length,
                               onReorderItem: _moveTrack,
+                              proxyDecorator: (child, index, animation) {
+                                return Material(
+                                  color: Colors.transparent,
+                                  child: child,
+                                );
+                              },
                               itemBuilder: (context, index) {
                                 final track = tracks[index];
                                 return Dismissible(
@@ -125,6 +129,9 @@ class PlaylistDetailScreen extends StatelessWidget {
           );
         },
       ),
+      bottomNavigationBar: SafeArea(
+        child: MiniPlayer(playbackController: playback)
+      )
     );
   }
 }
@@ -161,7 +168,8 @@ class _PlaylistDetailHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     // Use the playlist's own cover, or fall back to its first song's cover.
-    final coverPath = playlist.coverAsset ??
+    final coverPath =
+        playlist.coverAsset ??
         (tracks.isNotEmpty ? tracks.first.coverAsset : null);
 
     return Container(
@@ -234,10 +242,7 @@ class _DetailTopBar extends StatelessWidget {
   final VoidCallback onBackTap;
   final VoidCallback onAddTap;
 
-  const _DetailTopBar({
-    required this.onBackTap,
-    required this.onAddTap,
-  });
+  const _DetailTopBar({required this.onBackTap, required this.onAddTap});
 
   @override
   Widget build(BuildContext context) {
@@ -295,10 +300,12 @@ class _ActionButtons extends StatelessWidget {
               height: 46,
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  disabledBackgroundColor:
-                      AppColors.pink.withValues(alpha: 0.45),
-                  disabledForegroundColor:
-                      AppColors.ink.withValues(alpha: 0.45),
+                  disabledBackgroundColor: AppColors.pink.withValues(
+                    alpha: 0.45,
+                  ),
+                  disabledForegroundColor: AppColors.ink.withValues(
+                    alpha: 0.45,
+                  ),
                   textStyle: theme.textTheme.labelLarge,
                 ),
                 onPressed: hasTracks ? onPlayAllTap : null,
@@ -314,8 +321,9 @@ class _ActionButtons extends StatelessWidget {
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.blush,
-                  disabledBackgroundColor:
-                      AppColors.blush.withValues(alpha: 0.55),
+                  disabledBackgroundColor: AppColors.blush.withValues(
+                    alpha: 0.55,
+                  ),
                   disabledForegroundColor: AppColors.ink.withValues(alpha: 0.4),
                   textStyle: theme.textTheme.labelLarge,
                 ),
@@ -372,8 +380,9 @@ class _PlaylistTrackRow extends StatelessWidget {
     final theme = Theme.of(context);
     final durationText = _formatDuration(track.durationSec);
     // Highlight the row that is currently playing.
-    final titleColor =
-        isActive ? theme.colorScheme.tertiary : theme.colorScheme.onSurface;
+    final titleColor = isActive
+        ? theme.colorScheme.tertiary
+        : theme.colorScheme.onSurface;
 
     return InkWell(
       borderRadius: BorderRadius.circular(12),
@@ -387,11 +396,7 @@ class _PlaylistTrackRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            _CoverArt(
-              assetPath: track.coverAsset,
-              size: 48,
-              borderRadius: 12,
-            ),
+            _CoverArt(assetPath: track.coverAsset, size: 48, borderRadius: 12),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -401,8 +406,9 @@ class _PlaylistTrackRow extends StatelessWidget {
                     track.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall
-                        ?.copyWith(color: titleColor),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: titleColor,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
