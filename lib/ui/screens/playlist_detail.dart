@@ -37,6 +37,16 @@ class PlaylistDetailScreen extends StatelessWidget {
     onPlaylistsChanged();
   }
 
+  void _moveTrack(int fromIndex, int toIndex) {
+    playlistService.moveTrack(
+      playlist,
+      fromIndex ,
+      toIndex,
+    );
+
+  onPlaylistsChanged();
+  }
+
   Future<void> _openAddSongsSheet(BuildContext context) async {
     final existingIds = playlist.tracks.map((t) => t.id).toSet();
     final selected = await AddSongsSheet.show(
@@ -81,16 +91,25 @@ class PlaylistDetailScreen extends StatelessWidget {
               else
                 SliverPadding(
                   padding: const EdgeInsets.only(bottom: 16),
-                  sliver: SliverList.builder(
+                  sliver: SliverReorderableList(
                     itemCount: tracks.length,
+                    onReorderItem: _moveTrack,
                     itemBuilder: (context, index) {
                       final track = tracks[index];
-                      return _PlaylistTrackRow(
-                        track: track,
-                        isActive: track.id == activeId,
-                        onTap: () =>
-                            playback.playQueue(tracks, startIndex: index),
-                        onRemove: () => _removeTrack(track),
+                      return Dismissible(
+                        key: Key(track.id),
+                        
+                        onDismissed: (direction) => _removeTrack(track),
+                        child: ReorderableDelayedDragStartListener(
+                          index: index,
+                          child: _PlaylistTrackRow(
+                            track: track,
+                            isActive: track.id == activeId,
+                            onTap: () =>
+                                playback.playQueue(tracks, startIndex: index),
+                            onRemove: () => _removeTrack(track),
+                          ),
+                        ),
                       );
                     },
                   ),

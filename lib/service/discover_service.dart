@@ -1,5 +1,8 @@
+import 'dart:math';
+
 import '../model/play_log.dart';
 import '../model/playlist.dart';
+import '../model/track.dart';
 import 'history_service.dart';
 import 'library_service.dart';
 import 'playlist_service.dart';
@@ -16,41 +19,38 @@ class DiscoverService {
     return recent.take(20).toList();
   }
 
-  Playlist generateDiscoverMix({required String playlistId}) {
+  List<Track> getUniqueRecentTracks({int limit = 20}) {
+    final recent = history.logs.reversed.toList();
+    recent.sort((a, b) => b.playedAt.compareTo(a.playedAt));
+
+    final seenIds = <String>{};
+    return recent
+        .map((log) => log.track)
+        .where((track) => seenIds.add(track.id))
+        .take(limit)
+        .toList();
+  }
+
+  Playlist generateDiscoverMix({
+    required String playlistId,
+    int limit = 20,
+    Random? random,
+  }) {
     if (playlistId.trim().isEmpty) {
       throw ArgumentError('Playlist id cannot be empty.');
     }
 
     final mix = Playlist(id: playlistId, name: 'Discover Mix');
-    final recent = getRecentlyPlayed();
-    final Map<String, int> genreCounts = {};
+    final Set<String> seenIds = {};
+    final uniqueTracks = library.tracks
+        .where((track) => seenIds.add(track.id))
+        .toList();
 
-    for (final log in recent) {
-      final genre = log.track.genre.trim().toLowerCase();
-      genreCounts[genre] = (genreCounts[genre] ?? 0) + 1;
-    }
-
-    String? favoriteGenre;
-    int highestCount = 0;
-    // In a tie, keep the genre encountered most recently.
-    for (final genre in genreCounts.keys) {
-      if (genreCounts[genre]! > highestCount) {
-        favoriteGenre = genre;
-        highestCount = genreCounts[genre]!;
-      }
-    }
-
-    if (favoriteGenre == null) {
-      return mix;
-    }
+    uniqueTracks.shuffle(random);
 
     final playlistService = PlaylistService();
-    final Set<String> addedIds = {};
-    for (final track in library.tracks) {
-      if (track.genre.trim().toLowerCase() == favoriteGenre &&
-          addedIds.add(track.id)) {
-        playlistService.addTrack(mix, track);
-      }
+    for (final track in uniqueTracks.take(limit)) {
+      playlistService.addTrack(mix, track);
     }
 
     return mix;

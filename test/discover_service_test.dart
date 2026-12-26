@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:test/test.dart';
 import 'package:tune_vault/model/track.dart';
 import 'package:tune_vault/service/discover_service.dart';
@@ -19,9 +21,14 @@ void main() {
     discover = DiscoverService(history: history, library: library);
   });
 
-  test('no history returns an empty recent list and mix', () {
+  test('no history returns an empty recent list but still builds a mix', () {
     expect(discover.getRecentlyPlayed(), isEmpty);
-    expect(discover.generateDiscoverMix(playlistId: 'mix').isEmpty, isTrue);
+    final mix = discover.generateDiscoverMix(
+      playlistId: 'mix',
+      random: Random(0),
+    );
+    expect(mix.tracks.length, 3);
+    expect(mix.tracks.toSet(), {rock, pop, otherRock});
   });
 
   test('recent plays are sorted by time, newest first', () {
@@ -33,39 +40,52 @@ void main() {
     expect(discover.getRecentlyPlayed().map((log) => log.track), [rock, pop]);
   });
 
-  test('mix uses the most played genre and avoids duplicate tracks', () {
-    history.logPlay(track: rock, secondsPlayed: 60);
-    history.logPlay(track: rock, secondsPlayed: 30);
-    history.logPlay(track: pop, secondsPlayed: 30);
+  test('mix avoids duplicate tracks and preserves sequential positions', () {
     library.addTrack(rock);
 
-    final mix = discover.generateDiscoverMix(playlistId: 'mix');
+    final mix = discover.generateDiscoverMix(
+      playlistId: 'mix',
+      random: Random(42),
+    );
 
-    expect(mix.tracks, [rock, otherRock]);
+    expect(mix.tracks.length, 3);
+    expect(mix.tracks.toSet(), {rock, pop, otherRock});
+    expect(mix.entries.map((entry) => entry.position), [1, 2, 3]);
+  });
+
+  test('mix respects the limit parameter', () {
+    final mix = discover.generateDiscoverMix(
+      playlistId: 'mix',
+      limit: 2,
+      random: Random(7),
+    );
+
+    expect(mix.tracks.length, 2);
     expect(mix.entries.map((entry) => entry.position), [1, 2]);
   });
 
-  test('only the latest 20 plays influence the mix', () {
-    for (int i = 0; i < 21; i++) {
-      history.logPlay(track: rock, secondsPlayed: 60);
-      history.logs.last.playedAt = DateTime(2026, 1, 1, 0, i);
-    }
-    for (int i = 0; i < 20; i++) {
-      history.logPlay(track: pop, secondsPlayed: 60);
-      history.logs.last.playedAt = DateTime(2026, 1, 2, 0, i);
-    }
+  test('empty library returns an empty mix', () {
+    final emptyLibrary = LibraryService();
+    final emptyDiscover = DiscoverService(
+      history: history,
+      library: emptyLibrary,
+    );
 
-    expect(discover.getRecentlyPlayed().length, 20);
-    expect(discover.generateDiscoverMix(playlistId: 'mix').tracks, [pop]);
+    expect(emptyDiscover.generateDiscoverMix(playlistId: 'mix').isEmpty, isTrue);
   });
 
-  test('a genre tie favors the most recent genre', () {
+  test('unique recent tracks deduplicates by track id, newest first', () {
+    history.logPlay(track: rock, secondsPlayed: 30);
+    history.logs.last.playedAt = DateTime(2026, 12, 1);
+    history.logPlay(track: pop, secondsPlayed: 30);
+    history.logs.last.playedAt = DateTime(2026, 12, 2);
+    history.logPlay(track: rock, secondsPlayed: 45);
+    history.logs.last.playedAt = DateTime(2026, 12, 3);
     history.logPlay(track: rock, secondsPlayed: 60);
-    history.logs.last.playedAt = DateTime(2026, 1, 1);
-    history.logPlay(track: pop, secondsPlayed: 60);
-    history.logs.last.playedAt = DateTime(2026, 1, 2);
+    history.logs.last.playedAt = DateTime(2026, 12, 4);
 
-    expect(discover.generateDiscoverMix(playlistId: 'mix').tracks, [pop]);
+    expect(discover.getUniqueRecentTracks(), [rock, pop]);
+    expect(discover.getRecentlyPlayed().length, 4);
   });
 
   test('rejects an empty playlist id', () {

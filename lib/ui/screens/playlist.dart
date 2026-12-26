@@ -51,29 +51,32 @@ class PlaylistScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Rebuilds whenever a playlist is created, deleted, or changed.
-    return ListenableBuilder(
-      listenable: revision,
-      builder: (context, _) {
-        final playlists = playlistService.playlists;
+    return SafeArea(
+      bottom: false,
+      child: ListenableBuilder(
+        listenable: revision,
+        builder: (context, _) {
+          final playlists = playlistService.playlists;
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _PlaylistHeader(
-              count: playlists.length,
-              onCreateTap: () => _showCreatePlaylistSheet(context),
-            ),
-            Expanded(
-              child: playlists.isEmpty
-                  ? const _EmptyPlaylists()
-                  : _PlaylistGrid(
-                      playlists: playlists,
-                      onDelete: _deletePlaylist,
-                    ),
-            ),
-          ],
-        );
-      },
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _PlaylistHeader(
+                count: playlists.length,
+                onCreateTap: () => _showCreatePlaylistSheet(context),
+              ),
+              Expanded(
+                child: playlists.isEmpty
+                    ? const _EmptyPlaylists()
+                    : _PlaylistGrid(
+                        playlists: playlists,
+                        onDelete: _deletePlaylist,
+                      ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
