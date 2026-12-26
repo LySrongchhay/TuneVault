@@ -42,16 +42,34 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final List<Track> tracks = widget.libraryService.searchTracks(query);
 
     // Rebuilds automatically when the active song changes.
-    return Padding(
-      padding: const EdgeInsets.all(15),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 15,
-        children: [
-          TextField(
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 15,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('TuneVault', style: theme.textTheme.headlineMedium),
+                const SizedBox(height: 2),
+                Text(
+                  'OFFLINE MUSIC LIBRARY',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    letterSpacing: 0.6,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+
+            TextField(
             onChanged: (value) {
               setState(() {
                 query = value;
@@ -239,6 +257,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

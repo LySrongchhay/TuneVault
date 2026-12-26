@@ -4,7 +4,7 @@ import 'package:tune_vault/service/discover_service.dart';
 import 'package:tune_vault/service/playback_controller.dart';
 import 'package:tune_vault/ui/theme/app_color.dart';
 
-class DiscoverScreen extends StatelessWidget {
+class DiscoverScreen extends StatefulWidget {
   final DiscoverService discoverService;
   final PlaybackController playback;
 
@@ -13,6 +13,21 @@ class DiscoverScreen extends StatelessWidget {
     required this.discoverService,
     required this.playback,
   });
+
+  @override
+  State<DiscoverScreen> createState() => _DiscoverScreenState();
+}
+
+class _DiscoverScreenState extends State<DiscoverScreen> {
+  late List<Track> _mixTracks;
+
+  @override
+  void initState() {
+    super.initState();
+    _mixTracks = widget.discoverService
+        .generateDiscoverMix(playlistId: 'discover-mix')
+        .tracks;
+  }
 
   Widget _buildHeader(ThemeData theme) {
     return Padding(
@@ -53,7 +68,7 @@ class DiscoverScreen extends StatelessWidget {
       width: 112,
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: () => playback.playQueue(tracks, startIndex: index),
+        onTap: () => widget.playback.playQueue(tracks, startIndex: index),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -116,16 +131,18 @@ class DiscoverScreen extends StatelessWidget {
             ),
           )
         else
-          SizedBox(
-            height: 162,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              itemCount: tracks.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
-              itemBuilder: (context, index) {
-                return _buildSongCard(theme, tracks, index, activeId);
-              },
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: SizedBox(
+              height: 162,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: tracks.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemBuilder: (context, index) {
+                  return _buildSongCard(theme, tracks, index, activeId);
+                },
+              ),
             ),
           ),
         const SizedBox(height: 12),
@@ -138,15 +155,12 @@ class DiscoverScreen extends StatelessWidget {
     final theme = Theme.of(context);
 
     return ListenableBuilder(
-      listenable: playback,
+      listenable: widget.playback,
       builder: (context, _) {
-        final recentTracks =
-            discoverService.getRecentlyPlayed().map((log) => log.track).toList();
-        final mixTracks = discoverService
-            .generateDiscoverMix(playlistId: 'discover-mix')
-            .tracks;
-        final libraryTracks = discoverService.library.tracks;
-        final String? activeId = playback.currentTrack?.id;
+        final recentTracks = widget.discoverService.getUniqueRecentTracks();
+        final mixTracks = _mixTracks;
+        final libraryTracks = widget.discoverService.library.tracks;
+        final String? activeId = widget.playback.currentTrack?.id;
 
         return Container(
           decoration: const BoxDecoration(
@@ -159,34 +173,38 @@ class DiscoverScreen extends StatelessWidget {
               ],
             ),
           ),
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: 20),
-            children: [
-              _buildHeader(theme),
-              _buildSection(
-                theme,
-                'Recently played',
-                recentTracks,
-                activeId,
-                emptyText:
-                    'Play a few songs from your Library to see them here.',
-              ),
-              _buildSection(
-                theme,
-                'Discover mix',
-                mixTracks,
-                activeId,
-                emptyText:
-                    'Play a few songs to unlock your genre-based Discover Mix.',
-              ),
-              _buildSection(
-                theme,
-                'From your library',
-                libraryTracks,
-                activeId,
-                emptyText: 'No songs in your library yet.',
-              ),
-            ],
+          child: SafeArea(
+            // Only pad the top so the gradient bleeds behind the status bar;
+            // HomeShell handles bottom safe-area spacing.
+            bottom: false,
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 20),
+              children: [
+                _buildHeader(theme),
+                _buildSection(
+                  theme,
+                  'Recently played',
+                  recentTracks,
+                  activeId,
+                  emptyText:
+                      'Play a few songs from your Library to see them here.',
+                ),
+                _buildSection(
+                  theme,
+                  'Discover mix',
+                  mixTracks,
+                  activeId,
+                  emptyText: 'No songs in your library yet.',
+                ),
+                _buildSection(
+                  theme,
+                  'From your library',
+                  libraryTracks,
+                  activeId,
+                  emptyText: 'No songs in your library yet.',
+                ),
+              ],
+            ),
           ),
         );
       },

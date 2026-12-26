@@ -3,13 +3,16 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' hide RepeatMode;
 import 'package:tune_vault/model/track.dart';
+import 'package:tune_vault/service/history_service.dart';
 import 'package:tune_vault/service/player_service.dart';
 import 'package:just_audio/just_audio.dart';
 
 class PlaybackController extends ChangeNotifier {
   final PlayerService playerService;
+  final HistoryService? historyService;
   final AudioPlayer _audioPlayer = AudioPlayer();
 
+  PlaybackController({required this.playerService, this.historyService});
   PlaybackController({required this.playerService}) {
     _audioPlayer.processingStateStream.listen((state) {
       if (state == ProcessingState.completed) {
@@ -32,6 +35,7 @@ class PlaybackController extends ChangeNotifier {
     if (track == null || track.audioAsset == null) return;
 
     playerService.play();
+    historyService?.logPlay(track: track, secondsPlayed: 0);
     notifyListeners(); // Update MiniPlayer right away
 
     await _audioPlayer.stop();

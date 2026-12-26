@@ -23,11 +23,9 @@ GoRouter createAppRouter({
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
-          final bool showAppBar = !state.uri.path.startsWith('/playlist/');
           return HomeShell(
             navigationShell: navigationShell,
             playbackController: playbackController,
-            showAppBar: showAppBar,
           );
         },
         branches: [
