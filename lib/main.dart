@@ -43,7 +43,10 @@ class _TuneVaultAppState extends State<TuneVaultApp> {
       library: libraryService,
     );
     playerService = PlayerService();
-    playbackController = PlaybackController(playerService: playerService);
+    playbackController = PlaybackController(
+      playerService: playerService,
+      historyService: historyService,
+    );
 
     _router = createAppRouter(
       libraryService: libraryService,
