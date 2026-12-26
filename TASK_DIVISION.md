@@ -1,6 +1,6 @@
 # TuneVault — Beginner-Friendly Task Division & Guide (Hab & Chhay)
 
-**Branch:** `feat/app-implementation` (created from `main` at `afcbbb5`)  
+**Branch:** `feat/app-implementation` (created from `main` at `afcbbb5`)
 **Goal:** Build on top of `main` to achieve the same code structure and features as the `restructure` branch.
 
 ---
@@ -8,6 +8,7 @@
 ## Quick Dart Cheat Sheet (For Beginners)
 
 You will see these keywords everywhere in the code below:
+
 - `final` — a variable you set **once** and can't reassign later.
 - `const` — a value known before the app runs (saves memory in Flutter).
 - `late final` — "I promise I will set this variable once before I use it" (usually inside `initState()`).
@@ -23,6 +24,7 @@ You will see these keywords everywhere in the code below:
 ## Do We Need Starter Code?
 
 **No.** `main` already has the starter foundation:
+
 - Models in `lib/model/` (`Track`, `Artist`, `Album`, `Playlist`, `PlaylistEntry`, `PlayLog`)
 - Services in `lib/service/` (`LibraryService`, `PlaylistService`, `HistoryService`, `DiscoverService`, `PlayerService`)
 - Existing tests in `test/`
@@ -34,18 +36,19 @@ Both of you only need to agree on the **Shared Contract** below so you can work 
 
 ## Shared Contract (Agree Before Coding)
 
-| Component | File | What both sides rely on |
-| :--- | :--- | :--- |
-| `Track` | `lib/model/track.dart` | Has `final String? coverAsset;` |
+| Component              | File                                     | What both sides rely on                                                                                                                                                                                                                                                                                        |
+| :--------------------- | :--------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Track`              | `lib/model/track.dart`                 | Has `final String? coverAsset;`                                                                                                                                                                                                                                                                              |
 | `PlaybackController` | `lib/service/playback_controller.dart` | `extends ChangeNotifier` with getters: `currentTrack`, `queue`, `isPlaying`, `isShuffled`, `repeatMode`, `position`, `duration`, `errorMessage`, and methods: `playPlaylist`, `playQueue`, `togglePlayPause`, `seek`, `next`, `previous`, `toggleShuffle`, `cycleRepeatMode` |
-| `SongTile` | `lib/ui/widget/music_tile.dart` | `SongTile({required Track track, required VoidCallback onTap, bool isActive = false, Widget? trailing})` |
-| Playlist refresh | `lib/ui/screens/home_shell.dart` | `ValueNotifier<int> playlistsRevision = ValueNotifier<int>(0);` + `VoidCallback onPlaylistsChanged` |
+| `SongTile`           | `lib/ui/widget/music_tile.dart`        | `SongTile({required Track track, required VoidCallback onTap, bool isActive = false, Widget? trailing})`                                                                                                                                                                                                     |
+| Playlist refresh       | `lib/ui/screens/home_shell.dart`       | `ValueNotifier<int> playlistsRevision = ValueNotifier<int>(0);` + `VoidCallback onPlaylistsChanged`                                                                                                                                                                                                        |
 
 ---
 
 ## Phase 0 — Shared Setup (Do First Together)
 
 ### `pubspec.yaml`
+
 Add the audio packages under `dependencies`, and tell Flutter where the MP3 and cover folders are:
 
 ```yaml
@@ -62,6 +65,7 @@ flutter:
 ```
 
 Run in terminal:
+
 ```bash
 flutter pub get
 ```
@@ -73,6 +77,7 @@ All 50 audio and cover files have already been renamed to simple names (`t1.mp3`
 ## Phase 1A — Hab (Data Loading, Audio Engine, Library & Player UI)
 
 ### 1. `lib/model/track.dart`
+
 **What to do:** Add one optional field `coverAsset` so each song can show its cover image.
 
 ```dart
@@ -104,6 +109,7 @@ class Track {
 ---
 
 ### 2. `lib/service/player_service.dart`
+
 **What to do:** Fix a small typo in `loadQueue()`. Use `_queue` (the real list) instead of `queue` (the getter copy).
 
 ```dart
@@ -115,6 +121,7 @@ class Track {
 ---
 
 ### 3. `lib/service/library_service.dart`
+
 **What to do:** Add a `loadDefaultTracks()` method that fills the library with your 50 songs.
 
 ```dart
@@ -140,7 +147,9 @@ class Track {
 ---
 
 ### 4. Asset File Loader — **NOT NEEDED ANYMORE!**
+
 Because we renamed all bundled files to simple names (`t1.mp3`..`t50.mp3` and `covers/t1.jpg`..`covers/t50.jpg`) with no spaces, symbols, or Khmer letters, you **do not** need:
+
 - `asset_file_loader.dart`
 - `asset_file_loader_stub.dart`
 - `asset_file_loader_io.dart`
@@ -151,7 +160,9 @@ Just call `await _audioPlayer.setAsset(path);` directly in `PlaybackController`!
 ---
 
 ### 5. `lib/service/playback_controller.dart` (NEW)
+
 **What this class does:** It is the "remote control" for the app. It holds:
+
 - `PlayerService` (tracks queue, shuffle, repeat)
 - `HistoryService` (records played songs)
 - `AudioPlayer` from `just_audio` (plays the real sound)
@@ -440,6 +451,7 @@ class PlaybackController extends ChangeNotifier {
 ---
 
 ### 6. `lib/ui/widget/music_tile.dart` (NEW)
+
 **What this widget does:** Shows one song row (cover image, title, artist + duration, optional button on the right). Reused in `LibraryScreen`, `PlaylistDetailScreen`, and `DiscoverScreen`.
 
 ```dart
@@ -532,6 +544,7 @@ class SongTile extends StatelessWidget {
 ---
 
 ### 7. `lib/ui/widget/mini_music_player.dart` (NEW)
+
 **What this widget does:** The small player bar that sits right above the bottom navbar. It stays hidden until a song is selected, and tapping it opens the big `MusicPlayer` sheet.
 
 ```dart
@@ -659,11 +672,13 @@ class MiniMusicPlayer extends StatelessWidget {
 ---
 
 ### 8. `lib/ui/widget/music_player.dart` (NEW)
+
 **What this widget does:** The big "Now Playing" screen inside the bottom sheet (cover art, title, slider, play/pause/skip/shuffle/repeat).
 
 > **Important:** Write `import 'package:flutter/material.dart' hide RepeatMode;` so Flutter's built-in `RepeatMode` doesn't clash with ours in `player_service.dart`.
 
 Steps inside `build()`:
+
 1. Wrap everything in `ListenableBuilder(listenable: playback, ...)`.
 2. If `playback.currentTrack == null`, return centered `'No track selected'`.
 3. Calculate slider values safely so the slider never crashes:
@@ -695,9 +710,11 @@ Steps inside `build()`:
 ---
 
 ### 9. `lib/ui/screens/library.dart`
+
 **What to do:** Show a search box and all matching songs. Tapping a song plays it. Tapping the trailing `+` icon opens a bottom sheet to add that song to a playlist.
 
 **Key pieces:**
+
 - Use `StatefulWidget` so typing in the search bar updates `_query` via `setState()`.
 - Always dispose `_searchController` inside `dispose()`.
 - Filter tracks with `final tracks = widget.library.searchTracks(_query);`.
@@ -752,6 +769,7 @@ Steps inside `build()`:
 ---
 
 ### 10. `test/library_service_test.dart`
+
 **What to do:** Add one test at the bottom of `main()` to verify `loadDefaultTracks()` works.
 
 ```dart
@@ -772,6 +790,7 @@ Steps inside `build()`:
 ## Phase 1B — Chhay (App Shell, Navigation, Playlists & Discover UI)
 
 ### 1. `lib/main.dart`
+
 **What to do:** Wrap `MaterialApp` in a clean `TuneVaultApp` widget so tests can load it easily.
 
 ```dart
@@ -798,6 +817,7 @@ class TuneVaultApp extends StatelessWidget {
 ---
 
 ### 2. `lib/ui/widget/bottom_navbar.dart`
+
 **What to do:** Keep the 3 tabs in an `enum` so you never misspell tab names or indexes.
 
 ```dart
@@ -813,12 +833,14 @@ enum NavTabs {
 ```
 
 Each `BottomNavItem` shows:
+
 - `AppColors.accent` + `FontWeight.w600` when `isSelected` is `true`.
 - `AppColors.muted` + `FontWeight.w400` when `isSelected` is `false`.
 
 ---
 
 ### 3. `lib/service/discover_service.dart`
+
 **What to do:** In `generateDiscoverMix()`, add an early return when the user hasn't played any songs yet:
 
 ```dart
@@ -830,9 +852,10 @@ Each `BottomNavItem` shows:
 ---
 
 ### 4. `lib/ui/screens/home_shell.dart`
+
 **What this screen does:** It is the **owner** of all 6 services. It creates them once in `initState()` and passes them to the 3 tab screens and `MiniMusicPlayer`.
 
-> **Why `IndexedStack`?** It keeps all 3 tabs alive in memory so switching tabs doesn't lose your scroll position or search text.  
+> **Why `IndexedStack`?** It keeps all 3 tabs alive in memory so switching tabs doesn't lose your scroll position or search text.
 > **Why `ValueNotifier<int> playlistsRevision`?** Whenever a playlist is created, deleted, or edited, we do `playlistsRevision.value++`. That tells `PlaylistScreen` to rebuild!
 
 ```dart
@@ -936,11 +959,14 @@ class _HomeShellState extends State<HomeShell> {
 ---
 
 ### 5. `lib/ui/screens/playlist.dart`
+
 **What to do:** Two widgets in this file:
+
 1. **`PlaylistScreen`** — shows the list of playlists, a **New** button (dialog), and a **Delete** button on each row.
 2. **`_PlaylistDetailScreen`** — opens when you tap a playlist (`Navigator.push`). Shows its songs, plays a song when tapped, and lets you remove a song.
 
 **Create playlist dialog snippet:**
+
 ```dart
 Future<void> _showCreatePlaylistDialog(BuildContext context) async {
   final controller = TextEditingController();
@@ -993,7 +1019,9 @@ Future<void> _showCreatePlaylistDialog(BuildContext context) async {
 ---
 
 ### 6. `lib/ui/screens/discover.dart`
+
 **What to do:** Show two sections built from `DiscoverService`:
+
 1. **Discover Mix** (recommended songs matching your most-played genre)
 2. **Recently Played** (last 20 songs you played)
 
@@ -1074,6 +1102,7 @@ class DiscoverScreen extends StatelessWidget {
 ---
 
 ### 7. `test/widget_test.dart`
+
 **What to do:** Replace the default counter test with a simple smoke test that checks if the app loads and switches tabs.
 
 ```dart
