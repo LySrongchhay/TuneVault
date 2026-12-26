@@ -12,8 +12,7 @@ class PlaybackController extends ChangeNotifier {
   final HistoryService? historyService;
   final AudioPlayer _audioPlayer = AudioPlayer();
 
-  PlaybackController({required this.playerService, this.historyService});
-  PlaybackController({required this.playerService}) {
+  PlaybackController({required this.playerService, this.historyService}){
     _audioPlayer.processingStateStream.listen((state) {
       if (state == ProcessingState.completed) {
         nextTrack();
