@@ -97,8 +97,7 @@ class PlaylistService {
     _reindexPositions(playlist);
   }
 
-  /// Uses 1-based positions (`1..playlist.entries.length`); converts to 0-based
-  /// list indexes internally.
+  /// Uses 0-based list indexes (`0..playlist.entries.length - 1`).
   void moveTrack(Playlist playlist, int fromIndex, int toIndex) {
     final entries = playlist.entries;
 

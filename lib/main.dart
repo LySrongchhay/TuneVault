@@ -27,7 +27,6 @@ class _TuneVaultAppState extends State<TuneVaultApp> {
   late final DiscoverService discoverService;
   late final PlayerService playerService;
   late final PlaybackController playbackController;
-  final ValueNotifier<int> playlistsRevision = ValueNotifier<int>(0);
 
   @override
   void initState() {
@@ -48,14 +47,9 @@ class _TuneVaultAppState extends State<TuneVaultApp> {
     );
   }
 
-  void _notifyPlaylistsChanged() {
-    playlistsRevision.value++;
-  }
-
   @override
   void dispose() {
     playbackController.dispose();
-    playlistsRevision.dispose();
     super.dispose();
   }
 
@@ -70,8 +64,6 @@ class _TuneVaultAppState extends State<TuneVaultApp> {
         playlistService: playlistService,
         discoverService: discoverService,
         playbackController: playbackController,
-        playlistsRevision: playlistsRevision,
-        onPlaylistsChanged: _notifyPlaylistsChanged,
       ),
     );
   }

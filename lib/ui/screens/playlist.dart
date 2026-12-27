@@ -7,32 +7,33 @@ import 'package:tune_vault/ui/screens/playlist_detail.dart';
 import 'package:tune_vault/ui/theme/app_color.dart';
 import 'package:tune_vault/ui/widget/create_playlist_sheet.dart';
 
-class PlaylistScreen extends StatelessWidget {
+class PlaylistScreen extends StatefulWidget {
   final LibraryService libraryService;
   final PlaylistService playlistService;
   final PlaybackController playback;
-  final ValueNotifier<int> revision;
-  final VoidCallback onPlaylistsChanged;
 
   const PlaylistScreen({
     super.key,
     required this.libraryService,
     required this.playlistService,
     required this.playback,
-    required this.revision,
-    required this.onPlaylistsChanged,
   });
 
+  @override
+  State<PlaylistScreen> createState() => _PlaylistScreenState();
+}
+
+class _PlaylistScreenState extends State<PlaylistScreen> {
   Future<void> _showCreatePlaylistSheet(BuildContext context) async {
     final String? name = await CreatePlaylistSheet.show(context);
     if (name == null || name.isEmpty || !context.mounted) return;
 
     try {
-      playlistService.createPlaylist(
+      widget.playlistService.createPlaylist(
         id: 'pl-${DateTime.now().microsecondsSinceEpoch}',
         name: name,
       );
-      onPlaylistsChanged();
+      setState(() {});
     } on StateError catch (e) {
       _showMessage(context, e.message);
     } on ArgumentError catch (e) {
@@ -46,55 +47,49 @@ class PlaylistScreen extends StatelessWidget {
     );
   }
 
-  void _openPlaylist(BuildContext context, Playlist playlist) {
-    Navigator.of(context).push(
+  Future<void> _openPlaylist(BuildContext context, Playlist playlist) async {
+    await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => PlaylistDetailScreen(
           playlist: playlist,
-          libraryService: libraryService,
-          playlistService: playlistService,
-          playback: playback,
-          revision: revision,
-          onPlaylistsChanged: onPlaylistsChanged,
+          libraryService: widget.libraryService,
+          playlistService: widget.playlistService,
+          playback: widget.playback,
         ),
       ),
     );
+    // Refresh song counts and cover art after returning from the detail screen.
+    if (mounted) setState(() {});
   }
 
   void _deletePlaylist(Playlist playlist) {
-    playlistService.deletePlaylist(playlistId: playlist.id);
-    onPlaylistsChanged();
+    widget.playlistService.deletePlaylist(playlistId: playlist.id);
+    setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
-    // Rebuilds whenever a playlist is created, deleted, or changed.
+    final playlists = widget.playlistService.playlists;
+
     return SafeArea(
       bottom: false,
-      child: ListenableBuilder(
-        listenable: revision,
-        builder: (context, _) {
-          final playlists = playlistService.playlists;
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _PlaylistHeader(
-                count: playlists.length,
-                onCreateTap: () => _showCreatePlaylistSheet(context),
-              ),
-              Expanded(
-                child: playlists.isEmpty
-                    ? const _EmptyPlaylists()
-                    : _PlaylistGrid(
-                        playlists: playlists,
-                        onOpen: (playlist) => _openPlaylist(context, playlist),
-                        onDelete: _deletePlaylist,
-                      ),
-              ),
-            ],
-          );
-        },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _PlaylistHeader(
+            count: playlists.length,
+            onCreateTap: () => _showCreatePlaylistSheet(context),
+          ),
+          Expanded(
+            child: playlists.isEmpty
+                ? const _EmptyPlaylists()
+                : _PlaylistGrid(
+                    playlists: playlists,
+                    onOpen: (playlist) => _openPlaylist(context, playlist),
+                    onDelete: _deletePlaylist,
+                  ),
+          ),
+        ],
       ),
     );
   }

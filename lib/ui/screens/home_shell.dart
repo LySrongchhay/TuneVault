@@ -15,8 +15,6 @@ class HomeShell extends StatefulWidget {
   final PlaylistService playlistService;
   final DiscoverService discoverService;
   final PlaybackController playbackController;
-  final ValueNotifier<int> playlistsRevision;
-  final VoidCallback onPlaylistsChanged;
 
   const HomeShell({
     super.key,
@@ -24,8 +22,6 @@ class HomeShell extends StatefulWidget {
     required this.playlistService,
     required this.discoverService,
     required this.playbackController,
-    required this.playlistsRevision,
-    required this.onPlaylistsChanged,
   });
 
   @override
@@ -57,8 +53,6 @@ class _HomeShellState extends State<HomeShell> {
             libraryService: widget.libraryService,
             playlistService: widget.playlistService,
             playback: widget.playbackController,
-            revision: widget.playlistsRevision,
-            onPlaylistsChanged: widget.onPlaylistsChanged,
           ),
           DiscoverScreen(
             discoverService: widget.discoverService,

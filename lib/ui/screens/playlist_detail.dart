@@ -6,16 +6,13 @@ import 'package:tune_vault/service/playback_controller.dart';
 import 'package:tune_vault/service/playlist_service.dart';
 import 'package:tune_vault/ui/theme/app_color.dart';
 import 'package:tune_vault/ui/widget/add_songs_sheet.dart';
-import 'package:tune_vault/ui/widget/bottom_navbar.dart';
 import 'package:tune_vault/ui/widget/mini_player.dart';
 
-class PlaylistDetailScreen extends StatelessWidget {
+class PlaylistDetailScreen extends StatefulWidget {
   final Playlist playlist;
   final LibraryService libraryService;
   final PlaylistService playlistService;
   final PlaybackController playback;
-  final ValueNotifier<int> revision;
-  final VoidCallback onPlaylistsChanged;
 
   const PlaylistDetailScreen({
     super.key,
@@ -23,61 +20,64 @@ class PlaylistDetailScreen extends StatelessWidget {
     required this.libraryService,
     required this.playlistService,
     required this.playback,
-    required this.revision,
-    required this.onPlaylistsChanged,
   });
 
+  @override
+  State<PlaylistDetailScreen> createState() => _PlaylistDetailScreenState();
+}
+
+class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
   void _playShuffled(List<Track> tracks) {
     // Copy first so shuffling doesn't reorder the saved playlist.
     final shuffled = List<Track>.of(tracks)..shuffle();
-    playback.playQueue(shuffled, startIndex: 0);
+    widget.playback.playQueue(shuffled, startIndex: 0);
   }
 
   void _removeTrack(Track track) {
-    playlistService.removeTrack(playlist, track);
-    onPlaylistsChanged();
+    widget.playlistService.removeTrack(widget.playlist, track);
+    setState(() {});
   }
 
   void _moveTrack(int fromIndex, int toIndex) {
-    playlistService.moveTrack(playlist, fromIndex, toIndex);
-
-    onPlaylistsChanged();
+    widget.playlistService.moveTrack(widget.playlist, fromIndex, toIndex);
+    setState(() {});
   }
 
   Future<void> _openAddSongsSheet(BuildContext context) async {
-    final existingIds = playlist.tracks.map((t) => t.id).toSet();
+    final existingIds = widget.playlist.tracks.map((t) => t.id).toSet();
     final selected = await AddSongsSheet.show(
       context,
-      libraryService: libraryService,
+      libraryService: widget.libraryService,
       existingTrackIds: existingIds,
     );
-    if (selected == null || selected.isEmpty) return;
+    if (selected == null || selected.isEmpty || !mounted) return;
 
     for (final track in selected) {
-      playlistService.addTrack(playlist, track);
+      widget.playlistService.addTrack(widget.playlist, track);
     }
-    onPlaylistsChanged();
+    setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Rebuild when either the playlist tracks or the active song changes.
+      // Rebuild when the active song changes.
       body: ListenableBuilder(
-        listenable: Listenable.merge([revision, playback]),
+        listenable: widget.playback,
         builder: (context, _) {
-          final tracks = playlist.tracks;
-          final activeId = playback.currentTrack?.id;
+          final tracks = widget.playlist.tracks;
+          final activeId = widget.playback.currentTrack?.id;
 
           return Column(
             children: [
               // Keep the entire header pinned; only the track list scrolls below.
               _PlaylistDetailHeader(
-                playlist: playlist,
+                playlist: widget.playlist,
                 tracks: tracks,
                 onBackTap: () => Navigator.of(context).pop(),
                 onAddTap: () => _openAddSongsSheet(context),
-                onPlayAllTap: () => playback.playQueue(tracks, startIndex: 0),
+                onPlayAllTap: () =>
+                    widget.playback.playQueue(tracks, startIndex: 0),
                 onShuffleTap: () => _playShuffled(tracks),
               ),
               Expanded(
@@ -111,7 +111,7 @@ class PlaylistDetailScreen extends StatelessWidget {
                                     child: _PlaylistTrackRow(
                                       track: track,
                                       isActive: track.id == activeId,
-                                      onTap: () => playback.playQueue(
+                                      onTap: () => widget.playback.playQueue(
                                         tracks,
                                         startIndex: index,
                                       ),
@@ -130,7 +130,7 @@ class PlaylistDetailScreen extends StatelessWidget {
         },
       ),
       bottomNavigationBar: SafeArea(
-        child: MiniPlayer(playbackController: playback)
+        child: MiniPlayer(playbackController: widget.playback)
       )
     );
   }
