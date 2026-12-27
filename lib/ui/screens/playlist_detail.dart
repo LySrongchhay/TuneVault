@@ -83,46 +83,35 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
               Expanded(
                 child: tracks.isEmpty
                     ? const _EmptyPlaylistMessage()
-                    : CustomScrollView(
-                        slivers: [
-                          SliverPadding(
-                            // Keep the last song clear of the phone's bottom bar/indicator.
-                            padding: EdgeInsets.only(
-                              bottom: 16 + MediaQuery.paddingOf(context).bottom,
-                            ),
-                            sliver: SliverReorderableList(
-                              itemCount: tracks.length,
-                              onReorderItem: _moveTrack,
-                              proxyDecorator: (child, index, animation) {
-                                return Material(
-                                  color: Colors.transparent,
-                                  child: child,
-                                );
-                              },
-                              itemBuilder: (context, index) {
-                                final track = tracks[index];
-                                return Dismissible(
-                                  key: Key(track.id),
+                    : ReorderableListView.builder(
+                        padding: EdgeInsets.only(
+                          bottom: 16 + MediaQuery.paddingOf(context).bottom,
+                        ),
+                        itemCount: tracks.length,
+                        onReorderItem: _moveTrack,
+                        proxyDecorator: (child, index, animation) {
+                          return Material(
+                            color: Colors.transparent,
+                            child: child,
+                          );
+                        },
+                        itemBuilder: (context, index) {
+                          final track = tracks[index];
 
-                                  onDismissed: (direction) =>
-                                      _removeTrack(track),
-                                  child: ReorderableDelayedDragStartListener(
-                                    index: index,
-                                    child: _PlaylistTrackRow(
-                                      track: track,
-                                      isActive: track.id == activeId,
-                                      onTap: () => widget.playback.playQueue(
-                                        tracks,
-                                        startIndex: index,
-                                      ),
-                                      onRemove: () => _removeTrack(track),
-                                    ),
-                                  ),
-                                );
-                              },
+                          return Dismissible(
+                            key: Key(track.id),
+                            onDismissed: (_) => _removeTrack(track),
+                            child: _PlaylistTrackRow(
+                              track: track,
+                              isActive: track.id == activeId,
+                              onTap: () => widget.playback.playQueue(
+                                tracks,
+                                startIndex: index,
+                              ),
+                              onRemove: () => _removeTrack(track),
                             ),
-                          ),
-                        ],
+                          );
+                        },
                       ),
               ),
             ],
