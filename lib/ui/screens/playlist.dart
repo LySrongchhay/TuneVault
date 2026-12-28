@@ -30,16 +30,13 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
       builder: (context) => const CreatePlaylistSheet(),
     );
     if (name == null || name.isEmpty || !context.mounted) return;
-    
-      widget.playlistService.createPlaylist(
-        id: 'pl-${DateTime.now().microsecondsSinceEpoch}',
-        name: name,
-      );
-      setState(() {});
-    
-  }
 
- 
+    widget.playlistService.createPlaylist(
+      id: 'pl-${DateTime.now().microsecondsSinceEpoch}',
+      name: name,
+    );
+    setState(() {});
+  }
 
   Future<void> _openPlaylist(BuildContext context, Playlist playlist) async {
     await Navigator.of(context).push(
@@ -176,24 +173,22 @@ class _PlaylistGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GridView.builder(
+    return GridView.count(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 20,
-        // Tall enough for a square cover plus title and song count below.
-        childAspectRatio: 0.72,
-      ),
-      itemCount: playlists.length,
-      itemBuilder: (context, index) {
-        final playlist = playlists[index];
-        return _PlaylistCard(
-          playlist: playlist,
-          onTap: () => onOpen(playlist),
-          onDelete: () => onDelete(playlist),
-        );
-      },
+      crossAxisCount: 2,
+      crossAxisSpacing: 16,
+      mainAxisSpacing: 20,
+      // Tall enough for a square cover plus title and song count below.
+      childAspectRatio: 0.72,
+
+      children: [
+        for (final playlist in playlists)
+          _PlaylistCard(
+            playlist: playlist,
+            onTap: () => onOpen(playlist),
+            onDelete: () => onDelete(playlist),
+          ),
+      ],
     );
   }
 }
