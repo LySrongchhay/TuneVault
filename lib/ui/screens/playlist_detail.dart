@@ -45,10 +45,11 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
 
   Future<void> _openAddSongsSheet(BuildContext context) async {
     final existingIds = widget.playlist.tracks.map((t) => t.id).toSet();
-    final selected = await AddSongsSheet.show(
-      context,
-      libraryService: widget.libraryService,
-      existingTrackIds: existingIds,
+    final selected = await showModalBottomSheet<List<Track>>(
+      context: context,
+      
+      builder: (context)=> AddSongsSheet(libraryService: widget.libraryService, existingTrackIds: existingIds),
+      
     );
     if (selected == null || selected.isEmpty || !mounted) return;
 

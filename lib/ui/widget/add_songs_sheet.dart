@@ -13,7 +13,7 @@ class AddSongsSheet extends StatefulWidget {
     required this.existingTrackIds,
   });
 
-  static Future<List<Track>?> show(
+   Future<List<Track>?> show(
     BuildContext context, {
     required LibraryService libraryService,
     required Set<String> existingTrackIds,
