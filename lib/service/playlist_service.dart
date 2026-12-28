@@ -97,8 +97,7 @@ class PlaylistService {
     _reindexPositions(playlist);
   }
 
-  /// Uses 1-based positions (`1..playlist.entries.length`); converts to 0-based
-  /// list indexes internally.
+  /// Uses 0-based list indexes (`0..playlist.entries.length - 1`).
   void moveTrack(Playlist playlist, int fromIndex, int toIndex) {
     final entries = playlist.entries;
 
@@ -120,6 +119,32 @@ class PlaylistService {
   void _reindexPositions(Playlist playlist) {
     for (int i = 0; i < playlist.entries.length; i++) {
       playlist.entries[i].position = i + 1;
+    }
+  }
+
+  void loadDefaultPlaylists(List<Track> tracks) {
+    if (tracks.isEmpty) return;
+
+    const presets = [
+      (id: 'pl-rainy-drive', name: 'Rainy Drive', genre: 'Cambodian Indie', limit: 12),
+      (id: 'pl-good-vibes', name: 'Good Vibes Only', genre: 'Pop', limit: 10),
+      (id: 'pl-after-hours', name: 'After Hours', genre: 'R&B', limit: 8),
+      (id: 'pl-street-beats', name: 'Street Beats', genre: 'Hip-Hop', limit: 10),
+      (id: 'pl-midnight-memories', name: 'Midnight Memories', genre: 'C-Pop', limit: 10),
+      (id: 'pl-sunday-reset', name: 'Sunday Reset', genre: 'Indie', limit: 9),
+    ];
+
+    for (final preset in presets) {
+      final matching = tracks
+          .where((track) => track.genre == preset.genre)
+          .take(preset.limit)
+          .toList();
+      if (matching.isEmpty) continue;
+
+      final playlist = createPlaylist(id: preset.id, name: preset.name);
+      for (final track in matching) {
+        addTrack(playlist, track);
+      }
     }
   }
 }

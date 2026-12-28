@@ -199,14 +199,14 @@ void main() {
   });
 
   group('PlaylistService.moveTrack', () {
-    test('moves track from position 5 to position 2 and keeps positions consecutive', () {
+    test('moves track from index 4 to index 1 and keeps positions consecutive', () {
       service.addTrack(playlist, t1);
       service.addTrack(playlist, t2);
       service.addTrack(playlist, t3);
       service.addTrack(playlist, t4);
       service.addTrack(playlist, t5);
 
-      service.moveTrack(playlist, 5, 2);
+      service.moveTrack(playlist, 4, 1);
 
       expect(playlist.tracks.map((t) => t.id).toList(), [
         't1',
@@ -220,16 +220,16 @@ void main() {
       }
     });
 
-    test('throws RangeError when moving to or from an invalid position', () {
+    test('throws RangeError when moving to or from an invalid index', () {
       service.addTrack(playlist, t1);
       service.addTrack(playlist, t2);
 
-      expect(() => service.moveTrack(playlist, 1, 5), throwsRangeError);
-      expect(() => service.moveTrack(playlist, 0, 1), throwsRangeError);
+      expect(() => service.moveTrack(playlist, 0, 5), throwsRangeError);
+      expect(() => service.moveTrack(playlist, -1, 1), throwsRangeError);
       expect(playlist.tracks.map((t) => t.id).toList(), ['t1', 't2']);
     });
 
-    test('moving a track to its own position leaves playlist unchanged', () {
+    test('moving a track to its own index leaves playlist unchanged', () {
       service.addTrack(playlist, t1);
       service.addTrack(playlist, t2);
       service.addTrack(playlist, t3);

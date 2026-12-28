@@ -70,12 +70,7 @@ class BottomNavItem extends StatelessWidget {
             AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? AppColors.rose.withValues(alpha: 0.6)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(16),
-              ),
+             
               child: Icon(icon, color: itemColor),
             ),
             const SizedBox(height: 4),

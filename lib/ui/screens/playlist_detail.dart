@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:tune_vault/model/playlist.dart';
 import 'package:tune_vault/model/track.dart';
 import 'package:tune_vault/service/library_service.dart';
@@ -7,14 +6,13 @@ import 'package:tune_vault/service/playback_controller.dart';
 import 'package:tune_vault/service/playlist_service.dart';
 import 'package:tune_vault/ui/theme/app_color.dart';
 import 'package:tune_vault/ui/widget/add_songs_sheet.dart';
+import 'package:tune_vault/ui/widget/mini_player.dart';
 
-class PlaylistDetailScreen extends StatelessWidget {
+class PlaylistDetailScreen extends StatefulWidget {
   final Playlist playlist;
   final LibraryService libraryService;
   final PlaylistService playlistService;
   final PlaybackController playback;
-  final ValueNotifier<int> revision;
-  final VoidCallback onPlaylistsChanged;
 
   const PlaylistDetailScreen({
     super.key,
@@ -22,102 +20,107 @@ class PlaylistDetailScreen extends StatelessWidget {
     required this.libraryService,
     required this.playlistService,
     required this.playback,
-    required this.revision,
-    required this.onPlaylistsChanged,
   });
 
+  @override
+  State<PlaylistDetailScreen> createState() => _PlaylistDetailScreenState();
+}
+
+class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
   void _playShuffled(List<Track> tracks) {
     // Copy first so shuffling doesn't reorder the saved playlist.
     final shuffled = List<Track>.of(tracks)..shuffle();
-    playback.playQueue(shuffled, startIndex: 0);
+    widget.playback.playQueue(shuffled, startIndex: 0);
   }
 
   void _removeTrack(Track track) {
-    playlistService.removeTrack(playlist, track);
-    onPlaylistsChanged();
+    widget.playlistService.removeTrack(widget.playlist, track);
+    setState(() {});
   }
 
   void _moveTrack(int fromIndex, int toIndex) {
-    playlistService.moveTrack(
-      playlist,
-      fromIndex ,
-      toIndex,
-    );
-
-  onPlaylistsChanged();
+    widget.playlistService.moveTrack(widget.playlist, fromIndex, toIndex);
+    setState(() {});
   }
 
   Future<void> _openAddSongsSheet(BuildContext context) async {
-    final existingIds = playlist.tracks.map((t) => t.id).toSet();
+    final existingIds = widget.playlist.tracks.map((t) => t.id).toSet();
     final selected = await AddSongsSheet.show(
       context,
-      libraryService: libraryService,
+      libraryService: widget.libraryService,
       existingTrackIds: existingIds,
     );
-    if (selected == null || selected.isEmpty) return;
+    if (selected == null || selected.isEmpty || !mounted) return;
 
     for (final track in selected) {
-      playlistService.addTrack(playlist, track);
+      widget.playlistService.addTrack(widget.playlist, track);
     }
-    onPlaylistsChanged();
+    setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Rebuild when either the playlist tracks or the active song changes.
+      // Rebuild when the active song changes.
       body: ListenableBuilder(
-        listenable: Listenable.merge([revision, playback]),
+        listenable: widget.playback,
         builder: (context, _) {
-          final tracks = playlist.tracks;
-          final activeId = playback.currentTrack?.id;
+          final tracks = widget.playlist.tracks;
+          final activeId = widget.playback.currentTrack?.id;
 
-          return CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: _PlaylistDetailHeader(
-                  playlist: playlist,
-                  tracks: tracks,
-                  onBackTap: () => context.pop(),
-                  onAddTap: () => _openAddSongsSheet(context),
-                  onPlayAllTap: () => playback.playQueue(tracks, startIndex: 0),
-                  onShuffleTap: () => _playShuffled(tracks),
-                ),
+          return Column(
+            children: [
+              // Keep the entire header pinned; only the track list scrolls below.
+              _PlaylistDetailHeader(
+                playlist: widget.playlist,
+                tracks: tracks,
+                onBackTap: () => Navigator.of(context).pop(),
+                onAddTap: () => _openAddSongsSheet(context),
+                onPlayAllTap: () =>
+                    widget.playback.playQueue(tracks, startIndex: 0),
+                onShuffleTap: () => _playShuffled(tracks),
               ),
-              if (tracks.isEmpty)
-                const SliverToBoxAdapter(
-                  child: _EmptyPlaylistMessage(),
-                )
-              else
-                SliverPadding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  sliver: SliverReorderableList(
-                    itemCount: tracks.length,
-                    onReorderItem: _moveTrack,
-                    itemBuilder: (context, index) {
-                      final track = tracks[index];
-                      return Dismissible(
-                        key: Key(track.id),
-                        
-                        onDismissed: (direction) => _removeTrack(track),
-                        child: ReorderableDelayedDragStartListener(
-                          index: index,
-                          child: _PlaylistTrackRow(
-                            track: track,
-                            isActive: track.id == activeId,
-                            onTap: () =>
-                                playback.playQueue(tracks, startIndex: index),
-                            onRemove: () => _removeTrack(track),
-                          ),
+              Expanded(
+                child: tracks.isEmpty
+                    ? const _EmptyPlaylistMessage()
+                    : ReorderableListView.builder(
+                        padding: EdgeInsets.only(
+                          bottom: 16 + MediaQuery.paddingOf(context).bottom,
                         ),
-                      );
-                    },
-                  ),
-                ),
+                        itemCount: tracks.length,
+                        onReorderItem: _moveTrack,
+                        proxyDecorator: (child, index, animation) {
+                          return Material(
+                            color: Colors.transparent,
+                            child: child,
+                          );
+                        },
+                        itemBuilder: (context, index) {
+                          final track = tracks[index];
+
+                          return Dismissible(
+                            key: Key(track.id),
+                            onDismissed: (_) => _removeTrack(track),
+                            child: _PlaylistTrackRow(
+                              track: track,
+                              isActive: track.id == activeId,
+                              onTap: () => widget.playback.playQueue(
+                                tracks,
+                                startIndex: index,
+                              ),
+                              onRemove: () => _removeTrack(track),
+                            ),
+                          );
+                        },
+                      ),
+              ),
             ],
           );
         },
       ),
+      bottomNavigationBar: SafeArea(
+        child: MiniPlayer(playbackController: widget.playback)
+      )
     );
   }
 }
@@ -154,7 +157,8 @@ class _PlaylistDetailHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     // Use the playlist's own cover, or fall back to its first song's cover.
-    final coverPath = playlist.coverAsset ??
+    final coverPath =
+        playlist.coverAsset ??
         (tracks.isNotEmpty ? tracks.first.coverAsset : null);
 
     return Container(
@@ -172,7 +176,7 @@ class _PlaylistDetailHeader extends StatelessWidget {
       ),
       child: SafeArea(
         // Only pad the top so the gradient bleeds behind the status bar;
-        // HomeShell handles bottom safe-area spacing.
+        // bottom padding is applied to the track list below.
         bottom: false,
         child: Column(
           children: [
@@ -227,10 +231,7 @@ class _DetailTopBar extends StatelessWidget {
   final VoidCallback onBackTap;
   final VoidCallback onAddTap;
 
-  const _DetailTopBar({
-    required this.onBackTap,
-    required this.onAddTap,
-  });
+  const _DetailTopBar({required this.onBackTap, required this.onAddTap});
 
   @override
   Widget build(BuildContext context) {
@@ -288,10 +289,12 @@ class _ActionButtons extends StatelessWidget {
               height: 46,
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  disabledBackgroundColor:
-                      AppColors.pink.withValues(alpha: 0.45),
-                  disabledForegroundColor:
-                      AppColors.ink.withValues(alpha: 0.45),
+                  disabledBackgroundColor: AppColors.pink.withValues(
+                    alpha: 0.45,
+                  ),
+                  disabledForegroundColor: AppColors.ink.withValues(
+                    alpha: 0.45,
+                  ),
                   textStyle: theme.textTheme.labelLarge,
                 ),
                 onPressed: hasTracks ? onPlayAllTap : null,
@@ -307,8 +310,9 @@ class _ActionButtons extends StatelessWidget {
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.blush,
-                  disabledBackgroundColor:
-                      AppColors.blush.withValues(alpha: 0.55),
+                  disabledBackgroundColor: AppColors.blush.withValues(
+                    alpha: 0.55,
+                  ),
                   disabledForegroundColor: AppColors.ink.withValues(alpha: 0.4),
                   textStyle: theme.textTheme.labelLarge,
                 ),
@@ -365,8 +369,9 @@ class _PlaylistTrackRow extends StatelessWidget {
     final theme = Theme.of(context);
     final durationText = _formatDuration(track.durationSec);
     // Highlight the row that is currently playing.
-    final titleColor =
-        isActive ? theme.colorScheme.tertiary : theme.colorScheme.onSurface;
+    final titleColor = isActive
+        ? theme.colorScheme.tertiary
+        : theme.colorScheme.onSurface;
 
     return InkWell(
       borderRadius: BorderRadius.circular(12),
@@ -380,11 +385,7 @@ class _PlaylistTrackRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            _CoverArt(
-              assetPath: track.coverAsset,
-              size: 48,
-              borderRadius: 12,
-            ),
+            _CoverArt(assetPath: track.coverAsset, size: 48, borderRadius: 12),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -394,8 +395,9 @@ class _PlaylistTrackRow extends StatelessWidget {
                     track.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall
-                        ?.copyWith(color: titleColor),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: titleColor,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(

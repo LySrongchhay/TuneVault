@@ -1,35 +1,39 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:tune_vault/model/playlist.dart';
+import 'package:tune_vault/service/library_service.dart';
 import 'package:tune_vault/service/playback_controller.dart';
 import 'package:tune_vault/service/playlist_service.dart';
+import 'package:tune_vault/ui/screens/playlist_detail.dart';
 import 'package:tune_vault/ui/theme/app_color.dart';
 import 'package:tune_vault/ui/widget/create_playlist_sheet.dart';
 
-class PlaylistScreen extends StatelessWidget {
+class PlaylistScreen extends StatefulWidget {
+  final LibraryService libraryService;
   final PlaylistService playlistService;
   final PlaybackController playback;
-  final ValueNotifier<int> revision;
-  final VoidCallback onPlaylistsChanged;
 
   const PlaylistScreen({
     super.key,
+    required this.libraryService,
     required this.playlistService,
     required this.playback,
-    required this.revision,
-    required this.onPlaylistsChanged,
   });
 
+  @override
+  State<PlaylistScreen> createState() => _PlaylistScreenState();
+}
+
+class _PlaylistScreenState extends State<PlaylistScreen> {
   Future<void> _showCreatePlaylistSheet(BuildContext context) async {
     final String? name = await CreatePlaylistSheet.show(context);
     if (name == null || name.isEmpty || !context.mounted) return;
 
     try {
-      playlistService.createPlaylist(
+      widget.playlistService.createPlaylist(
         id: 'pl-${DateTime.now().microsecondsSinceEpoch}',
         name: name,
       );
-      onPlaylistsChanged();
+      setState(() {});
     } on StateError catch (e) {
       _showMessage(context, e.message);
     } on ArgumentError catch (e) {
@@ -43,39 +47,49 @@ class PlaylistScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _openPlaylist(BuildContext context, Playlist playlist) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PlaylistDetailScreen(
+          playlist: playlist,
+          libraryService: widget.libraryService,
+          playlistService: widget.playlistService,
+          playback: widget.playback,
+        ),
+      ),
+    );
+    // Refresh song counts and cover art after returning from the detail screen.
+    if (mounted) setState(() {});
+  }
+
   void _deletePlaylist(Playlist playlist) {
-    playlistService.deletePlaylist(playlistId: playlist.id);
-    onPlaylistsChanged();
+    widget.playlistService.deletePlaylist(playlistId: playlist.id);
+    setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
-    // Rebuilds whenever a playlist is created, deleted, or changed.
+    final playlists = widget.playlistService.playlists;
+
     return SafeArea(
       bottom: false,
-      child: ListenableBuilder(
-        listenable: revision,
-        builder: (context, _) {
-          final playlists = playlistService.playlists;
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _PlaylistHeader(
-                count: playlists.length,
-                onCreateTap: () => _showCreatePlaylistSheet(context),
-              ),
-              Expanded(
-                child: playlists.isEmpty
-                    ? const _EmptyPlaylists()
-                    : _PlaylistGrid(
-                        playlists: playlists,
-                        onDelete: _deletePlaylist,
-                      ),
-              ),
-            ],
-          );
-        },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _PlaylistHeader(
+            count: playlists.length,
+            onCreateTap: () => _showCreatePlaylistSheet(context),
+          ),
+          Expanded(
+            child: playlists.isEmpty
+                ? const _EmptyPlaylists()
+                : _PlaylistGrid(
+                    playlists: playlists,
+                    onOpen: (playlist) => _openPlaylist(context, playlist),
+                    onDelete: _deletePlaylist,
+                  ),
+          ),
+        ],
       ),
     );
   }
@@ -131,20 +145,15 @@ class _EmptyPlaylists extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Align(
-      alignment: Alignment.topCenter,
+      alignment: Alignment.center,
       child: Container(
-        width: double.infinity,
         margin: const EdgeInsets.fromLTRB(20, 8, 20, 20),
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-        decoration: BoxDecoration(
-          color: AppColors.blush,
-          borderRadius: BorderRadius.circular(20),
-        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.playlist_play,
+              Icons.music_note_outlined,
               size: 32,
               color: theme.colorScheme.tertiary,
             ),
@@ -168,10 +177,12 @@ class _EmptyPlaylists extends StatelessWidget {
 
 class _PlaylistGrid extends StatelessWidget {
   final List<Playlist> playlists;
+  final ValueChanged<Playlist> onOpen;
   final ValueChanged<Playlist> onDelete;
 
   const _PlaylistGrid({
     required this.playlists,
+    required this.onOpen,
     required this.onDelete,
   });
 
@@ -191,6 +202,7 @@ class _PlaylistGrid extends StatelessWidget {
         final playlist = playlists[index];
         return _PlaylistCard(
           playlist: playlist,
+          onTap: () => onOpen(playlist),
           onDelete: () => onDelete(playlist),
         );
       },
@@ -200,10 +212,12 @@ class _PlaylistGrid extends StatelessWidget {
 
 class _PlaylistCard extends StatelessWidget {
   final Playlist playlist;
+  final VoidCallback onTap;
   final VoidCallback onDelete;
 
   const _PlaylistCard({
     required this.playlist,
+    required this.onTap,
     required this.onDelete,
   });
 
@@ -222,7 +236,7 @@ class _PlaylistCard extends StatelessWidget {
 
     return InkWell(
       borderRadius: BorderRadius.circular(14),
-      onTap: () => context.push('/playlist/${playlist.id}'),
+      onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
