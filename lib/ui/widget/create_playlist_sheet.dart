@@ -3,14 +3,6 @@ import 'package:flutter/material.dart';
 class CreatePlaylistSheet extends StatefulWidget {
   const CreatePlaylistSheet({super.key});
 
-  Future<String?> show(BuildContext context) {
-    return showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => const CreatePlaylistSheet(),
-    );
-  }
-
   @override
   State<CreatePlaylistSheet> createState() => _CreatePlaylistSheetState();
 }
@@ -66,10 +58,6 @@ class _CreatePlaylistSheetState extends State<CreatePlaylistSheet> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _controller,
-                autofocus: true,
-                textInputAction: TextInputAction.done,
-                autovalidateMode: AutovalidateMode.onUserInteraction,
-                onFieldSubmitted: (_) => _submit(),
                 decoration: const InputDecoration(
                   hintText: 'Sunday Reset',
                 ),
