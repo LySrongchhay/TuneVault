@@ -13,21 +13,6 @@ class AddSongsSheet extends StatefulWidget {
     required this.existingTrackIds,
   });
 
-   Future<List<Track>?> show(
-    BuildContext context, {
-    required LibraryService libraryService,
-    required Set<String> existingTrackIds,
-  }) {
-    return showModalBottomSheet<List<Track>>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => AddSongsSheet(
-        libraryService: libraryService,
-        existingTrackIds: existingTrackIds,
-      ),
-    );
-  }
-
   @override
   State<AddSongsSheet> createState() => _AddSongsSheetState();
 }

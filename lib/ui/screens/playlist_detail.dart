@@ -47,9 +47,11 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
     final existingIds = widget.playlist.tracks.map((t) => t.id).toSet();
     final selected = await showModalBottomSheet<List<Track>>(
       context: context,
-      
-      builder: (context)=> AddSongsSheet(libraryService: widget.libraryService, existingTrackIds: existingIds),
-      
+      isScrollControlled: true,
+      builder: (context) => AddSongsSheet(
+        libraryService: widget.libraryService,
+        existingTrackIds: existingIds,
+      ),
     );
     if (selected == null || selected.isEmpty || !mounted) return;
 

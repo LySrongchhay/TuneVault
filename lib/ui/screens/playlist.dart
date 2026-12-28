@@ -27,6 +27,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
   Future<void> _showCreatePlaylistSheet(BuildContext context) async {
     final String? name = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
       builder: (context) => const CreatePlaylistSheet(),
     );
     if (name == null || name.isEmpty || !context.mounted) return;
