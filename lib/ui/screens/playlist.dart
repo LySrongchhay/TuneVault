@@ -25,27 +25,21 @@ class PlaylistScreen extends StatefulWidget {
 
 class _PlaylistScreenState extends State<PlaylistScreen> {
   Future<void> _showCreatePlaylistSheet(BuildContext context) async {
-    final String? name = await CreatePlaylistSheet.show(context);
+    final String? name = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => const CreatePlaylistSheet(),
+    );
     if (name == null || name.isEmpty || !context.mounted) return;
-
-    try {
+    
       widget.playlistService.createPlaylist(
         id: 'pl-${DateTime.now().microsecondsSinceEpoch}',
         name: name,
       );
       setState(() {});
-    } on StateError catch (e) {
-      _showMessage(context, e.message);
-    } on ArgumentError catch (e) {
-      _showMessage(context, e.message.toString());
-    }
+    
   }
 
-  void _showMessage(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
-  }
+ 
 
   Future<void> _openPlaylist(BuildContext context, Playlist playlist) async {
     await Navigator.of(context).push(
@@ -99,10 +93,7 @@ class _PlaylistHeader extends StatelessWidget {
   final int count;
   final VoidCallback onCreateTap;
 
-  const _PlaylistHeader({
-    required this.count,
-    required this.onCreateTap,
-  });
+  const _PlaylistHeader({required this.count, required this.onCreateTap});
 
   @override
   Widget build(BuildContext context) {
@@ -158,10 +149,7 @@ class _EmptyPlaylists extends StatelessWidget {
               color: theme.colorScheme.tertiary,
             ),
             const SizedBox(height: 8),
-            Text(
-              'No playlists yet',
-              style: theme.textTheme.titleMedium,
-            ),
+            Text('No playlists yet', style: theme.textTheme.titleMedium),
             const SizedBox(height: 6),
             Text(
               'Create a playlist to group your tracks.',
@@ -231,8 +219,9 @@ class _PlaylistCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final coverPath = _coverPathFor(playlist);
-    final songLabel =
-        playlist.trackCount == 1 ? '1 song' : '${playlist.trackCount} songs';
+    final songLabel = playlist.trackCount == 1
+        ? '1 song'
+        : '${playlist.trackCount} songs';
 
     return InkWell(
       borderRadius: BorderRadius.circular(14),

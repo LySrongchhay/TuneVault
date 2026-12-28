@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class CreatePlaylistSheet extends StatefulWidget {
   const CreatePlaylistSheet({super.key});
 
-  static Future<String?> show(BuildContext context) {
+  Future<String?> show(BuildContext context) {
     return showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
